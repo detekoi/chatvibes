@@ -1,5 +1,5 @@
 # Use an official Node.js runtime
-FROM node:22-slim
+FROM node:24-slim
 
 # Set the working directory in the container
 WORKDIR /usr/src/app
