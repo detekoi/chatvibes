@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS is momenteel uitgeschakeld.",
   "cmd.preferences.disabled": "De streamer heeft persoonlijke steminstellingen uitgeschakeld voor dit kanaal.",
   "cmd.preferences.link": "Configureer je TTS-instellingen hier → {url}",
+  "cmd.preferences.altstream": "Stel je TTS-stem in via de chat: !tts voice <stem_id>, !tts pitch <getal|woord>, !tts speed <getal|woord>, !tts language <taal>, !tts style <tekst>. Voeg reset toe aan een van deze om de kanaalstandaard te gebruiken. !tts voices linkt naar de stemmenlijst.",
   "cmd.voices.link": "Je vindt de lijst met beschikbare stemmen hier: {docLink}",
   "cmd.commands.link": "Je vindt de volledige lijst met commando's hier: {docLink}",
   "cmd.languages.link": "Je vindt de lijst met beschikbare taalboost-opties hier: {docLink}",

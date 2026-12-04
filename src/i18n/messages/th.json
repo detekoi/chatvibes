@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS ถูกปิดใช้งานอยู่ในขณะนี้",
   "cmd.preferences.disabled": "สตรีมเมอร์ได้ปิดการตั้งค่าเสียงส่วนตัวสำหรับช่องนี้",
   "cmd.preferences.link": "ปรับแต่งการตั้งค่า TTS ของคุณได้ที่นี่ → {url}",
+  "cmd.preferences.altstream": "ตั้งค่าเสียง TTS ของคุณในแชท: !tts voice <ไอดีเสียง>, !tts pitch <ตัวเลข|คำ>, !tts speed <ตัวเลข|คำ>, !tts language <ภาษา>, !tts style <ข้อความ> ใส่ reset ต่อท้ายคำสั่งไหนก็ได้เพื่อใช้ค่าเริ่มต้นของช่อง และ !tts voices จะส่งลิงก์รายการเสียงให้",
   "cmd.voices.link": "ดูรายการเสียงทั้งหมดที่ใช้งานได้ที่นี่: {docLink}",
   "cmd.commands.link": "ดูรายการคำสั่งทั้งหมดได้ที่นี่: {docLink}",
   "cmd.languages.link": "ดูรายการตัวเลือก Language Boost ที่ใช้งานได้ที่นี่: {docLink}",

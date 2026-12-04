@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS saat ini dinonaktifkan.",
   "cmd.preferences.disabled": "Streamer telah menonaktifkan pengaturan suara pribadi untuk channel ini.",
   "cmd.preferences.link": "Atur setelan TTS kamu di sini → {url}",
+  "cmd.preferences.altstream": "Atur suara TTS kamu di chat: !tts voice <id_suara>, !tts pitch <angka|kata>, !tts speed <angka|kata>, !tts language <bahasa>, !tts style <teks>. Tambahkan reset ke perintah mana pun untuk memakai setelan bawaan channel. !tts voices mengarah ke daftar suara.",
   "cmd.voices.link": "Kamu bisa melihat daftar suara yang tersedia di sini: {docLink}",
   "cmd.commands.link": "Kamu bisa melihat daftar lengkap perintah di sini: {docLink}",
   "cmd.languages.link": "Kamu bisa melihat daftar opsi language boost yang tersedia di sini: {docLink}",

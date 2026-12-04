@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS je trenutno onemogućen.",
   "cmd.preferences.disabled": "Streamer je onemogućio osobne postavke glasa za ovaj kanal.",
   "cmd.preferences.link": "Konfiguriraj svoje TTS postavke ovdje → {url}",
+  "cmd.preferences.altstream": "Postavi svoj TTS glas u chatu: !tts voice <id_glasa>, !tts pitch <broj|riječ>, !tts speed <broj|riječ>, !tts language <jezik>, !tts style <tekst>. Dodaj reset bilo kojoj od njih za zadane postavke kanala. !tts voices vodi na popis glasova.",
   "cmd.voices.link": "Popis dostupnih glasova možeš pronaći ovdje: {docLink}",
   "cmd.commands.link": "Puni popis naredbi možeš pronaći ovdje: {docLink}",
   "cmd.languages.link": "Popis dostupnih opcija za poboljšanje jezika možeš pronaći ovdje: {docLink}",

@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS er i øjeblikket deaktiveret.",
   "cmd.preferences.disabled": "Streameren har deaktiveret personlige stemmeindstillinger for denne kanal.",
   "cmd.preferences.link": "Konfigurer dine TTS-indstillinger her → {url}",
+  "cmd.preferences.altstream": "Indstil din TTS-stemme i chatten: !tts voice <stemme_id>, !tts pitch <tal|ord>, !tts speed <tal|ord>, !tts language <sprog>, !tts style <tekst>. Tilføj reset til en af dem for at bruge kanalens standard. !tts voices linker til stemmelisten.",
   "cmd.voices.link": "Du kan finde listen over tilgængelige stemmer her: {docLink}",
   "cmd.commands.link": "Du kan finde den fulde kommandoliste her: {docLink}",
   "cmd.languages.link": "Du kan finde listen over tilgængelige muligheder for sprogboost her: {docLink}",

@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS 目前已停用。",
   "cmd.preferences.disabled": "實況主已經喺呢個頻道停用咗個人語音設定。",
   "cmd.preferences.link": "喺呢度設定你嘅 TTS → {url}",
+  "cmd.preferences.altstream": "喺聊天室設定你嘅 TTS 聲音：!tts voice <聲音ID>、!tts pitch <數字|字詞>、!tts speed <數字|字詞>、!tts language <語言>、!tts style <文字>。任何一項加 reset 就可以用返頻道預設。!tts voices 會連結到聲音清單。",
   "cmd.voices.link": "你可以喺呢度睇到可用嘅語音清單：{docLink}",
   "cmd.commands.link": "你可以喺呢度睇到完整指令清單：{docLink}",
   "cmd.languages.link": "你可以喺呢度睇到可用嘅語言強化選項清單：{docLink}",

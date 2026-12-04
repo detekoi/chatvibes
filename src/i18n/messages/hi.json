@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS फ़िलहाल बंद है।",
   "cmd.preferences.disabled": "स्ट्रीमर ने इस चैनल के लिए पर्सनल वॉइस सेटिंग्स बंद कर दी हैं।",
   "cmd.preferences.link": "अपनी TTS सेटिंग्स यहाँ कॉन्फ़िगर करें → {url}",
+  "cmd.preferences.altstream": "चैट में अपनी TTS वॉइस सेट करें: !tts voice <वॉइस_आईडी>, !tts pitch <संख्या|शब्द>, !tts speed <संख्या|शब्द>, !tts language <भाषा>, !tts style <टेक्स्ट>। चैनल की डिफ़ॉल्ट सेटिंग इस्तेमाल करने के लिए इनमें से किसी के साथ भी reset जोड़ें। !tts voices से वॉइस लिस्ट का लिंक मिलता है।",
   "cmd.voices.link": "आप उपलब्ध आवाज़ों की सूची यहाँ देख सकते हैं: {docLink}",
   "cmd.commands.link": "आप कमांड्स की पूरी सूची यहाँ देख सकते हैं: {docLink}",
   "cmd.languages.link": "आप उपलब्ध भाषा बूस्ट विकल्पों की सूची यहाँ देख सकते हैं: {docLink}",

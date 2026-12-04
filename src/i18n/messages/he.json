@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS מושבת כרגע.",
   "cmd.preferences.disabled": "הסטרימר השבית את הגדרות הקול האישיות בערוץ זה.",
   "cmd.preferences.link": "הגדירו את ה-TTS שלכם כאן ← {url}",
+  "cmd.preferences.altstream": "אפשר להגדיר את קול ה-TTS בצ'אט: !tts voice <מזהה_קול>, !tts pitch <מספר|מילה>, !tts speed <מספר|מילה>, !tts language <שפה>, !tts style <טקסט>. אפשר להוסיף reset לכל אחת מהן כדי להשתמש בברירת המחדל של הערוץ. !tts voices מקשר לרשימת הקולות.",
   "cmd.voices.link": "רשימת הקולות הזמינים נמצאת כאן: {docLink}",
   "cmd.commands.link": "רשימת הפקודות המלאה נמצאת כאן: {docLink}",
   "cmd.languages.link": "רשימת אפשרויות הגברת השפה (Language Boost) נמצאת כאן: {docLink}",

@@ -2,7 +2,8 @@
 // Commands typed in AltStream chat run through the real command processor, and
 // their replies reach AltStream chat through the chat sender, never Twitch.
 // "!tts <text>", "!tts ignore", "!tts ignored", "!tts redeems" and "!tts emote"
-// act on the AltStream viewer and the AltStream channel.
+// act on the AltStream viewer and the AltStream channel. "!tts preferences" names
+// the chat commands, and the personal voice commands write under "as:<id>".
 
 import { jest } from '@jest/globals';
 import {
@@ -23,6 +24,9 @@ let muteReward;
 let getUserInChannel;
 let listChannelRewards;
 let getUsersByLogin;
+let updateGlobalUserPreferences;
+let setGlobalUserPreference;
+let clearGlobalUserPreference;
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 
@@ -37,6 +41,9 @@ beforeEach(async () => {
     getUserInChannel = jest.fn().mockResolvedValue({ id: BOB_ID, displayName: 'Bob', channelName: 'bob', pronouns: null, roles: {} });
     listChannelRewards = jest.fn().mockResolvedValue([{ id: '5', title: 'Air Horn', cost: 3 }, { id: '7', title: 'Read My Message', cost: 10 }]);
     getUsersByLogin = jest.fn().mockResolvedValue([]);
+    updateGlobalUserPreferences = jest.fn().mockResolvedValue(true);
+    setGlobalUserPreference = jest.fn().mockResolvedValue(true);
+    clearGlobalUserPreference = jest.fn().mockResolvedValue(true);
 
     jest.unstable_mockModule('../../../src/lib/logger.js', () => ({
         default: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -49,6 +56,13 @@ beforeEach(async () => {
         removeIgnoredUser: jest.fn().mockResolvedValue(true),
         muteReward,
         unmuteReward: jest.fn().mockResolvedValue(true),
+        getGlobalUserPreferences: jest.fn().mockResolvedValue({}),
+        updateGlobalUserPreferences,
+        setGlobalUserPreference,
+        clearGlobalUserPreference,
+    }));
+    jest.unstable_mockModule('../../../src/components/tts/ttsService.js', () => ({
+        getAvailableVoices: jest.fn().mockResolvedValue([{ id: 'puck', name: 'Puck' }]),
     }));
     jest.unstable_mockModule('../../../src/lib/ttsDispatch.js', () => ({ dispatchTtsEvent }));
     jest.unstable_mockModule('../../../src/lib/emotes/index.js', () => ({
@@ -88,9 +102,15 @@ beforeEach(async () => {
     const listIgnored = (await import('../../../src/components/commands/tts/listIgnored.js')).default;
     const redeems = (await import('../../../src/components/commands/tts/redeems.js')).default;
     const emote = (await import('../../../src/components/commands/tts/emote.js')).default;
-    const sub = { ping: null, ignore, ignored: listIgnored, redeems, emote };
+    const preferences = (await import('../../../src/components/commands/tts/preferences.js')).default;
+    const voice = (await import('../../../src/components/commands/tts/voice.js')).default;
+    const pitch = (await import('../../../src/components/commands/tts/pitch.js')).default;
+    const speed = (await import('../../../src/components/commands/tts/speed.js')).default;
+    const style = (await import('../../../src/components/commands/tts/style.js')).default;
+    const sub = { ping: null, ignore, ignored: listIgnored, redeems, emote, preferences, voice, pitch, speed, style };
     jest.unstable_mockModule('../../../src/components/commands/handlers/index.js', () => ({
         default: {
+            myvoice: { name: 'myvoice', permission: 'everyone', execute: ctx => preferences.execute(ctx) },
             tts: {
                 name: 'tts',
                 permission: 'everyone',
@@ -202,4 +222,99 @@ it('"!tts emote" says it is not available on AltStream', async () => {
     await handleAltStreamChat(messageEvent({ text: '!tts emote parfaitHype', ...mod }), channel);
     await settle();
     expect(sendToChannel).toHaveBeenCalledWith(`#${CHANNEL_NAME}`, 'You cannot change emote descriptions on AltStream.', expect.anything());
+});
+
+describe('personal voice settings', () => {
+    const settingsUrl = /viewer-settings\.html/;
+
+    it.each(['!tts preferences', '!myvoice'])('"%s" names the chat commands and sends no link', async (text) => {
+        await handleAltStreamChat(messageEvent({ text }), channel);
+        await settle();
+        expect(sendToChannel).toHaveBeenCalledTimes(1);
+        const [target, reply, options] = sendToChannel.mock.calls[0];
+        expect(target).toBe(`#${CHANNEL_NAME}`);
+        expect(options).toEqual({ replyToId: '347728344' });
+        expect(reply).not.toMatch(settingsUrl);
+        expect(reply).not.toContain('http');
+        for (const command of ['!tts voice <voice_id>', '!tts pitch', '!tts speed', '!tts language', '!tts style']) {
+            expect(reply).toContain(command);
+        }
+        expect(reply.length).toBeLessThanOrEqual(500);
+        expect(twitchSendMessage).not.toHaveBeenCalled();
+    });
+
+    it('"!tts preferences" says the streamer turned personal settings off, and nothing else', async () => {
+        config.allowViewerPreferences = false;
+        await handleAltStreamChat(messageEvent({ text: '!tts preferences' }), channel);
+        await settle();
+        expect(sendToChannel).toHaveBeenCalledTimes(1);
+        expect(sendToChannel.mock.calls[0][1]).toBe('The streamer has disabled personal voice settings for this channel.');
+    });
+
+    it('"!tts preferences" on a Twitch channel still sends the settings link', async () => {
+        const preferences = (await import('../../../src/components/commands/tts/preferences.js')).default;
+        const { getTranslator } = await import('../../../src/i18n/index.js');
+        await preferences.execute({
+            channel: '#twitchchannel',
+            user: { username: 'viewerone', 'user-id': '4242' },
+            args: [],
+            replyToId: 'm1',
+            t: getTranslator('en'),
+        });
+        await settle();
+        expect(twitchSendMessage).toHaveBeenCalledTimes(1);
+        const [target, reply] = twitchSendMessage.mock.calls[0];
+        expect(target).toBe('#twitchchannel');
+        expect(reply).toMatch(/viewer-settings\.html\?channel=twitchchannel/);
+        expect(sendToChannel).not.toHaveBeenCalled();
+    });
+
+    const key = `as:${VIEWER_ID}`;
+
+    // The key is the whole as:<id> string, never the bare id or the login.
+    const expectKeyedByAltStreamId = (mock) => {
+        expect(mock).toHaveBeenCalled();
+        for (const [userId] of mock.mock.calls) {
+            expect(userId).toBe(key);
+            expect(userId).not.toBe(VIEWER_ID);
+            expect(userId).not.toBe('viewerone');
+        }
+    };
+
+    it('"!tts voice <id>" writes the voice under as:<id>', async () => {
+        await handleAltStreamChat(messageEvent({ text: '!tts voice puck' }), channel);
+        await settle();
+        expectKeyedByAltStreamId(updateGlobalUserPreferences);
+        expect(updateGlobalUserPreferences).toHaveBeenCalledWith(
+            key, { set: { voiceId: 'puck' }, clear: ['voiceStyle', 'voiceLanguage'] }, 'viewerone');
+        expect(sendToChannel).toHaveBeenCalledWith(`#${CHANNEL_NAME}`, 'Your TTS voice has been set to: puck.', expect.anything());
+    });
+
+    it('"!tts pitch" writes the pitch under as:<id>', async () => {
+        await handleAltStreamChat(messageEvent({ text: '!tts pitch 3' }), channel);
+        await settle();
+        expectKeyedByAltStreamId(setGlobalUserPreference);
+        expect(setGlobalUserPreference).toHaveBeenCalledWith(key, 'pitch', 3, 'viewerone');
+    });
+
+    it('"!tts speed" writes the speed under as:<id>', async () => {
+        await handleAltStreamChat(messageEvent({ text: '!tts speed 1.5' }), channel);
+        await settle();
+        expectKeyedByAltStreamId(setGlobalUserPreference);
+        expect(setGlobalUserPreference).toHaveBeenCalledWith(key, 'speed', 1.5, 'viewerone');
+    });
+
+    it('"!tts style" writes the style under as:<id>', async () => {
+        await handleAltStreamChat(messageEvent({ text: '!tts style whispering' }), channel);
+        await settle();
+        expectKeyedByAltStreamId(updateGlobalUserPreferences);
+        expect(updateGlobalUserPreferences).toHaveBeenCalledWith(key, { set: { style: 'whispering' }, clear: ['emotion'] }, 'viewerone');
+    });
+
+    it('"!tts pitch reset" clears the pitch under as:<id>', async () => {
+        await handleAltStreamChat(messageEvent({ text: '!tts pitch reset' }), channel);
+        await settle();
+        expectKeyedByAltStreamId(clearGlobalUserPreference);
+        expect(clearGlobalUserPreference).toHaveBeenCalledWith(key, 'pitch');
+    });
 });

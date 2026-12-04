@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS сейчас отключён.",
   "cmd.preferences.disabled": "Стример отключил персональные настройки голоса на этом канале.",
   "cmd.preferences.link": "Настроить свой TTS можно здесь → {url}",
+  "cmd.preferences.altstream": "Настрой голос озвучки в чате: !tts voice <id_голоса>, !tts pitch <число|слово>, !tts speed <число|слово>, !tts language <язык>, !tts style <текст>. Добавь reset к любой команде, чтобы использовать настройки канала по умолчанию. Команда !tts voices даёт ссылку на список голосов.",
   "cmd.voices.link": "Список доступных голосов можно найти здесь: {docLink}",
   "cmd.commands.link": "Полный список команд можно найти здесь: {docLink}",
   "cmd.languages.link": "Список доступных языковых опций можно найти здесь: {docLink}",

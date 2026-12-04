@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTSは現在無効になっています。",
   "cmd.preferences.disabled": "配信者がこのチャンネルでの個人ボイス設定を無効にしています。",
   "cmd.preferences.link": "TTSの設定はこちらから → {url}",
+  "cmd.preferences.altstream": "チャットでTTSボイスを設定できます: !tts voice <ボイスID>、!tts pitch <数値|ワード>、!tts speed <数値|ワード>、!tts language <言語>、!tts style <テキスト>。どれかに reset を付けるとチャンネルのデフォルトが使われます。!tts voices でボイス一覧へのリンクが表示されます。",
   "cmd.voices.link": "利用可能なボイス一覧はこちら: {docLink}",
   "cmd.commands.link": "全コマンド一覧はこちら: {docLink}",
   "cmd.languages.link": "言語ブーストの対応一覧はこちら: {docLink}",

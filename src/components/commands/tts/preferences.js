@@ -1,6 +1,7 @@
 // src/components/commands/tts/preferences.js
 import { enqueueMessage } from '../../../lib/chatSender.js';
 import { getTtsState } from '../../tts/ttsState.js';
+import { PLATFORM_ALTSTREAM, platformOf } from '../../../lib/platform.js';
 
 const WEB_UI_BASE_URL = process.env.WEB_UI_BASE_URL || 'https://tts.wildcat.chat';
 
@@ -23,6 +24,13 @@ export default {
         } catch (e) {
             // If fetching state fails, proceed without blocking, but log to console
             console.error('Failed to fetch TTS state for allowViewerPreferences check:', e);
+        }
+
+        // The settings page only works with a Twitch sign-in, so an AltStream viewer
+        // gets the chat commands instead.
+        if (platformOf(channelNameNoHash) === PLATFORM_ALTSTREAM) {
+            enqueueMessage(channel, context.t('cmd.preferences.altstream'), { replyToId });
+            return;
         }
 
         const settingsUrl = `${WEB_UI_BASE_URL}/viewer-settings.html?channel=${encodeURIComponent(channelNameNoHash)}`;
