@@ -46,9 +46,9 @@ describe('ignore list: AltStream accounts', () => {
     });
 
     it('reads an AltStream entry like any other', () => {
-        const config = { ignoredUserIds: { 'altstream:usr_1': { label: 'Ashe', source: 'self', by: 'altstream:usr_1', at: null } } };
+        const config = { ignoredUserIds: { 'altstream:usr_1': { label: 'ParfaitFair', source: 'self', by: 'altstream:usr_1', at: null } } };
         expect(getIgnoreEntry(config, PLATFORM_ALTSTREAM, 'as:usr_1')).toMatchObject({
-            key: 'altstream:usr_1', platform: 'altstream', accountId: 'usr_1', label: 'Ashe', source: 'self',
+            key: 'altstream:usr_1', platform: 'altstream', accountId: 'usr_1', label: 'ParfaitFair', source: 'self',
         });
         expect(listIgnoredAccounts(config)[0].platform).toBe('altstream');
     });
