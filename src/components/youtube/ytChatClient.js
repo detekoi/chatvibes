@@ -12,12 +12,13 @@ import { getPronunciationRules } from '../../lib/textRewrite/pronunciation.js';
 import { processYouTubeEmotes } from './ytEmoteProcessor.js';
 import { isYouTubeUserIgnored } from '../../lib/ignoreList.js';
 import { containsBannedWord } from '../../lib/bannedWords.js';
-import { hasPermissionLevel, mapPermissionLevel } from '../../lib/permissions.js';
 import { parseTtsCommandText, stripCommandPrefixFromFragments } from '../../lib/ttsCommandText.js';
 import { isTtsSubCommand } from '../commands/tts/subcommandNames.js';
 import { runWithTiming } from '../../lib/ttsTiming.js';
 import { offerSpotlightCandidate } from '../../lib/spotlight/spotlightBuffer.js';
 import { cardPartsFromYouTube } from '../tts/cardParts.js';
+import { decideChatSpeech } from '../../lib/chatMode.js';
+import { PLATFORM_YOUTUBE, PLATFORM_ALTSTREAM, platformOf } from '../../lib/platform.js';
 
 const YT_CHAT_PROXY_URL = process.env.YT_CHAT_PROXY_URL || 'wss://ytchat.wildcat.chat/ws';
 
@@ -122,7 +123,7 @@ export async function initializeYouTubeChat() {
     let connectedCount = 0;
 
     for (const [channelId, config] of configs) {
-        if (config.youtubeEnabled && config.youtubeHandle) {
+        if (youTubeEnabledFor(channelId, config)) {
             connectToYouTubeChat(channelId, config.youtubeHandle);
             connectedCount++;
         }
@@ -312,7 +313,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
     // Load TTS config for this channel
     const ttsConfig = await getTtsState(channelId);
 
-    if (!ttsConfig.engineEnabled || !ttsConfig.youtubeEnabled) {
+    if (!ttsConfig.engineEnabled || !ttsConfig.youtubeEnabled || platformOf(String(channelId)) === PLATFORM_ALTSTREAM) {
         return;
     }
 
@@ -354,21 +355,9 @@ export async function handleYouTubeChatMessage(channelId, msg) {
                 'YouTube Chat: !tts subcommand not available from YouTube, skipping');
             return;
         }
-
-        // Same gate the say handler applies on Twitch, so ttsPermissionLevel
-        // cannot be sidestepped by typing the command from YouTube instead.
-        const requiredPermission = mapPermissionLevel(ttsConfig.ttsPermissionLevel);
-        if (requiredPermission === null) {
-            logger.debug({ channelId, username, ttsPermissionLevel: ttsConfig.ttsPermissionLevel },
-                'YouTube Chat: Skipping !tts - unrecognized ttsPermissionLevel');
-            return;
-        }
-        if (requiredPermission !== 'everyone' && !hasPermissionLevel(requiredPermission, toRoleTags(msg.tags), channelId)) {
-            logger.debug({ channelId, username, requiredPermission },
-                'YouTube Chat: Skipping !tts - insufficient ttsPermissionLevel');
-            return;
-        }
-
+        // ttsPermissionLevel and the paid-only modes are checked with the mode
+        // below (decideChatSpeech), the same gates the say handler applies on
+        // Twitch, so they cannot be sidestepped by typing the command here.
         textToSpeak = ttsCommand.args.join(' ');
         fragmentsToSpeak = stripCommandPrefixFromFragments(fragmentsToSpeak);
     }
@@ -431,42 +420,34 @@ export async function handleYouTubeChatMessage(channelId, msg) {
             break;
 
         case 'chat':
-        default:
-            // "!tts <text>" is spoken in all and command mode, exactly as on
-            // Twitch. In bits_points_only and highlighted_only mode the Twitch
-            // say handler stays silent, because speech there is something a
-            // viewer pays for, and so does this. YouTube has no highlighted
-            // messages, so highlighted_only behaves exactly like bits_points_only.
-            if (ttsCommand) {
-                if (ttsConfig.mode === 'bits_points_only' || ttsConfig.mode === 'highlighted_only') {
-                    logger.debug({ channelId, mode: ttsConfig.mode }, 'YouTube Chat: Skipping !tts in paid-only mode');
-                    return;
-                }
-                ttsType = 'command_say';
-                break;
-            }
+        default: {
+            // Chat follows the channel's mode, with the rules every platform
+            // shares (src/lib/chatMode.js). "!tts <text>" is spoken in all and
+            // command mode, exactly as on Twitch, and stays silent in the paid-only
+            // modes. YouTube has no highlighted messages, so highlighted_only
+            // behaves exactly like bits_points_only. Role checks use badges only
+            // (toRoleTags).
+            const decision = decideChatSpeech({
+                platform: PLATFORM_YOUTUBE,
+                channel: channelId,
+                user: { id: msg.channelId || null, login: null, displayName: username, roles: toRoleTags(msg.tags) },
+                text: textToSpeak,
+                messageId: msg.id || null,
+                bits: 0,
+                isHighlight: false,
+                rewardId: null,
+                commandName: null,
+                inlineSay: !!ttsCommand,
+            }, ttsConfig);
 
-            // Regular chat — follow TTS mode rules
-            ttsType = 'chat';
+            if (decision.action === 'skip') return;
 
             // Spotlight mode: the message becomes a candidate for the bound
             // Twitch channel, and the router decides later whether it is read.
             // Every instance gets every YouTube message; the buffer accepts it
-            // only on the instance that owns the channel. The same gates as a
-            // Twitch candidate apply: no "!" prefix, and ttsPermissionLevel.
-            // Nothing is formatted unless the message is picked.
-            if (ttsConfig.mode === 'spotlight') {
-                if (messageText.trimStart().startsWith('!')) {
-                    logger.debug({ channelId, username }, 'YouTube Chat: Skipping chat in spotlight mode - starts with !');
-                    return;
-                }
-                const requiredPermission = mapPermissionLevel(ttsConfig.ttsPermissionLevel);
-                if (requiredPermission === null
-                    || (requiredPermission !== 'everyone' && !hasPermissionLevel(requiredPermission, toRoleTags(msg.tags), channelId))) {
-                    logger.debug({ channelId, username, ttsPermissionLevel: ttsConfig.ttsPermissionLevel },
-                        'YouTube Chat: Skipping chat in spotlight mode - insufficient ttsPermissionLevel');
-                    return;
-                }
+            // only on the instance that owns the channel. Nothing is formatted
+            // unless the message is picked.
+            if (decision.action === 'spotlight') {
                 offerSpotlightCandidate({
                     broadcasterId: channelId,
                     channelName: channelId,
@@ -474,7 +455,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
                     user: username,
                     userId: msg.channelId || null,
                     text: messageText,
-                    platform: 'youtube',
+                    platform: PLATFORM_YOUTUBE,
                     speak: async () => {
                         const processed = await format();
                         if (!processed || !processed.trim()) return false;
@@ -485,7 +466,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
                             userId: msg.channelId || null,
                             type: 'spotlight',
                             messageId: msg.id || null,
-                            platform: 'youtube',
+                            platform: PLATFORM_YOUTUBE,
                             // The card for the browser source: the viewer's own words.
                             // The message text has a space where each custom emote was,
                             // so the emotes come as parts.
@@ -499,24 +480,9 @@ export async function handleYouTubeChatMessage(channelId, msg) {
                 return;
             }
 
-            // Check TTS mode (same logic as Twitch)
-            if (ttsConfig.mode === 'command') {
-                // In command mode, only "!tts <text>" triggers TTS, handled above
-                logger.debug({ channelId, mode: ttsConfig.mode }, 'YouTube Chat: Skipping regular chat in command mode');
-                return;
-            }
-            if (ttsConfig.mode === 'bits_points_only' || ttsConfig.mode === 'highlighted_only') {
-                logger.debug({ channelId, mode: ttsConfig.mode }, 'YouTube Chat: Skipping regular chat in paid-only mode');
-                return;
-            }
-            // mode === 'all'. A message starting with "!" is another bot's
-            // command, not speech, when readCommandMessages is off. "!tts" was
-            // handled above and never gets here, exactly as on Twitch.
-            if (ttsConfig.readCommandMessages === false && messageText.trimStart().startsWith('!')) {
-                logger.debug({ channelId, username }, 'YouTube Chat: Skipping chat - starts with ! and readCommandMessages is off');
-                return;
-            }
+            ttsType = decision.type;
             break;
+        }
     }
 
     logger.debug({ channelId, emoteMode, hasEmoteFragments: !!msg.emoteFragments }, 'YouTube Chat: Emote mode resolved');
@@ -539,7 +505,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
         eventType,
         ttsType,
         textPreview: finalText.substring(0, 50),
-        platform: 'youtube',
+        platform: PLATFORM_YOUTUBE,
     }, 'YouTube Chat: Dispatching TTS event');
 
     await dispatchYouTubeTtsEvent(channelId, {
@@ -554,7 +520,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
         // dedup and speaks the message once per instance. Null makes the callers fall
         // back to text-based deduplication instead.
         messageId: msg.id || null,
-        platform: 'youtube',
+        platform: PLATFORM_YOUTUBE,
     });
 }
 
@@ -603,13 +569,25 @@ export function disconnectAllYouTubeChat() {
 }
 
 /**
+ * Whether a channel's config turns YouTube chat on. YouTube is a satellite of a
+ * Twitch channel: an AltStream channel ("as:<id>") never reads it, whatever
+ * youtubeEnabled says.
+ * @param {string} channelId The channel's document key
+ * @param {object} config The channel config
+ */
+export function youTubeEnabledFor(channelId, config) {
+    if (platformOf(String(channelId || '')) === PLATFORM_ALTSTREAM) return false;
+    return !!(config?.youtubeEnabled && config?.youtubeHandle);
+}
+
+/**
  * Handle a YouTube config change for a specific channel.
  * Called by ttsState.js when youtubeEnabled or youtubeHandle changes.
  * @param {string} channelId - The channel's Firestore doc ID
  * @param {object} config - The updated channel config
  */
 export function handleYouTubeConfigChange(channelId, config) {
-    const isEnabled = config.youtubeEnabled && config.youtubeHandle;
+    const isEnabled = youTubeEnabledFor(channelId, config);
     const existing = activeConnections.get(channelId);
 
     if (isEnabled) {

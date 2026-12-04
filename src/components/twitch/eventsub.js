@@ -13,6 +13,7 @@ import { claimOnce } from '../../lib/firestoreClaim.js';
 import { runWithTiming, markTiming, snapshotTiming } from '../../lib/ttsTiming.js';
 import { isOwnershipEnabled, ownsBroadcaster, getLeaseOwner } from '../../lib/channelOwnership.js';
 import { forwardToInbox } from '../../lib/channelInbox.js';
+import { PLATFORM_ALTSTREAM } from '../../lib/platform.js';
 
 // Import event handlers
 import { handleChatMessage } from './handlers/chatHandler.js';
@@ -237,10 +238,20 @@ async function forwardIfNotOwner(broadcasterId, messageId, rawBody, isChat) {
  * already claimed against processedEventSubMessages by the instance Twitch
  * delivered it to, so a retry reaching this instance directly is refused by
  * that claim. The timing record resumes where the forwarder left it.
- * @param {object} notification - Parsed EventSub notification body.
+ *
+ * The inbox also carries AltStream webhooks. Their body has `platform:
+ * "altstream"` at the top, which an EventSub notification never has, and they go
+ * to the AltStream webhook module. It is loaded on first use, so that a channel
+ * set with no AltStream channel never loads it.
+ * @param {object} notification - Parsed EventSub notification body, or an AltStream webhook body.
  * @param {object|null} timing - Record snapshotted by the forwarder.
  */
 export async function handleForwardedNotification(notification, timing) {
+    if (notification?.platform === PLATFORM_ALTSTREAM) {
+        const { handleForwardedAltStreamEvent } = await import('../altstream/webhook.js');
+        await handleForwardedAltStreamEvent(notification, timing);
+        return;
+    }
     await runWithTiming(
         { ...(timing || {}), route: 'inbox', inboxReceivedMs: Date.now() },
         () => processNotification(notification)

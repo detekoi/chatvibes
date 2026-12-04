@@ -38,6 +38,8 @@ was forwarded in between. No lease, a Firestore
 error, or ownership switched off: the webhook is handled where it landed, exactly as before, and
 its audio reaches the browser source over Pub/Sub if there is one.
 
+An AltStream webhook (`altstream/webhook.js`) takes the same path. The bot claims its event `id`, then writes the raw body to the inbox of the owner with `platform: "altstream"`. `eventsub.handleForwardedNotification` sends it back to the AltStream handler.
+
 **Every instance keeps its allow-list current** (`listenForAllowListChanges` in
 `channelManager.js`). Routing, the browser-source gate and queue adoption all read it, but only
 the leader used to listen for changes: every other instance kept the list it loaded at startup,

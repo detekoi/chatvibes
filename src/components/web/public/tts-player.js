@@ -85,7 +85,7 @@ let cardHideTimer = null;
 const urlMeta = new Map();
 
 // The same list as src/components/tts/cardParts.js. Change both together.
-const EMOTE_HOSTS = ['static-cdn.jtvnw.net', 'ggpht.com', 'googleusercontent.com', 'ytimg.com', 'gstatic.com'];
+const EMOTE_HOSTS = ['static-cdn.jtvnw.net', 'ggpht.com', 'googleusercontent.com', 'ytimg.com', 'gstatic.com', 'altstream.online'];
 
 function emoteSrc(src) {
     if (typeof src !== 'string') return null;
@@ -228,10 +228,12 @@ const token = queryParams.get('token');
 
 let wsUrl;
 if (channelName) {
+    // Passed through unchanged, only encoded: an AltStream channel is "as:<login>".
+    const channelParam = encodeURIComponent(channelName);
     if (token) {
-        wsUrl = `${wsProtocol}//${window.location.host}/?channel=${channelName}&token=${token}`; // Include both channel and token
+        wsUrl = `${wsProtocol}//${window.location.host}/?channel=${channelParam}&token=${token}`; // Include both channel and token
     } else {
-        wsUrl = `${wsProtocol}//${window.location.host}/?channel=${channelName}`; // Fallback without token
+        wsUrl = `${wsProtocol}//${window.location.host}/?channel=${channelParam}`; // Fallback without token
     }
 } else {
     // Fallback or error if channel name is not provided in OBS source URL

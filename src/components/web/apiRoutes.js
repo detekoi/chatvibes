@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import logger from '../../lib/logger.js';
 import config from '../../config/index.js';
 import { isChannelAllowed } from '../../lib/allowList.js';
+import { PLATFORM_TWITCH, PLATFORM_ALTSTREAM, platformOf, withPlatform } from '../../lib/platform.js';
 import { handleSecretCleanup } from './cleanupEndpoint.js';
 import { extractBearerToken } from '../../lib/authUtils.js';
 
@@ -62,8 +63,25 @@ const apiRateLimiter = rateLimit({
 // ---------------------------------------------------------------------------
 
 /**
+ * The channel a dashboard token belongs to, in the in-memory form ("foo", or
+ * "as:foo" for AltStream). A token without a `platform` claim is a Twitch token,
+ * as every token was before AltStream. Null for a claim this bot does not know
+ * or a login of the wrong platform, so an AltStream login can never pass for the
+ * Twitch channel of the same name.
+ * @param {{userLogin: string, platform?: string}} decoded
+ * @returns {string|null}
+ */
+function tokenChannelName(decoded) {
+    const userLogin = decoded.userLogin.toLowerCase();
+    const platform = decoded.platform ?? platformOf(userLogin);
+    if (platform !== PLATFORM_TWITCH && platform !== PLATFORM_ALTSTREAM) return null;
+    return withPlatform(platform, userLogin);
+}
+
+/**
  * Channel-scoped JWT guard. Takes the channel from the JSON body's
- * channelLogin field and checks it against the token's userLogin claim.
+ * channelLogin field and checks it against the token's userLogin claim
+ * (and its platform claim: see tokenChannelName).
  * Sets req.channelName and req.userLogin on success.
  */
 async function verifyChannelAccessFromBody(req, res, next) {
@@ -94,7 +112,7 @@ async function verifyChannelAccessFromBody(req, res, next) {
         }
 
         const userLogin = decoded.userLogin.toLowerCase();
-        if (userLogin !== channelName) {
+        if (tokenChannelName(decoded) !== channelName) {
             return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to modify this channel' });
         }
 
@@ -120,6 +138,11 @@ async function verifyChannelAccessFromBody(req, res, next) {
 async function handleEventSubSetup(req, res) {
     // channelLogin was verified against the token by verifyChannelAccessFromBody.
     const channelLogin = req.channelName;
+
+    // EventSub exists only on Twitch.
+    if (platformOf(channelLogin) !== PLATFORM_TWITCH) {
+        return res.status(400).json({ success: false, error: 'EventSub is only available for Twitch channels' });
+    }
 
     logger.info({ channelLogin }, 'Setting up EventSub subscriptions');
 

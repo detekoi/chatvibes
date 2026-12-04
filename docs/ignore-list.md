@@ -41,6 +41,7 @@ ignoredUserIds: {
 - Both platforms supply an ID on every inbound message: Twitch as `chatter_user_id`/`user_id` on
   the EventSub payload, YouTube as `authorExternalChannelId`, which `yt-chat-proxy` already
   forwards as `channelId` (see `internal/youtube/poller.go`).
+- AltStream is the third platform. Its ID is `author.id`, and the key is `altstream:<id>`, never `altstream:as:<id>`. On an AltStream channel, `!tts ignore` resolves a typed name through the AltStream API (`GET /api/v2/users/{username}`), and a name that does not resolve is refused.
 - **Adding requires resolving a name to an ID.** Twitch goes through Helix `getUsersByLogin`. A
   name that resolves to nothing is refused rather than stored, since a stored non-matching name
   would sit in the list looking effective forever. YouTube has no lookup the bot can call — the

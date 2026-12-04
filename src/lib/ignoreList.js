@@ -32,15 +32,19 @@
 // provenance is never self-clearable, so no mute predating this change can be
 // shed by the account it was aimed at.
 //
-// Both supported platforms hand us an immutable ID on every inbound message:
+// Every supported platform hands us an immutable ID on every inbound message:
 //   - Twitch  `chatter_user_id` / `user_id` on the EventSub payload (numeric).
 //   - YouTube `authorExternalChannelId`, which yt-chat-proxy forwards as
 //     `channelId` (the 24-character "UC…" channel ID). Handles, display names
 //     and legacy usernames all change; the channel ID never does and is never
 //     recycled.
+//   - AltStream `author.id`. Elsewhere the bot holds it as "as:<id>"
+//     (src/lib/platform.js); here the platform is the key's own prefix, so the
+//     key is "altstream:<id>", never "altstream:as:<id>".
 
-export const PLATFORM_TWITCH = 'twitch';
-export const PLATFORM_YOUTUBE = 'youtube';
+import { PLATFORM_TWITCH, PLATFORM_YOUTUBE, PLATFORM_ALTSTREAM, stripPlatform } from './platform.js';
+
+export { PLATFORM_TWITCH, PLATFORM_YOUTUBE, PLATFORM_ALTSTREAM };
 
 /** The viewer put themselves on the list, and may take themselves back off. */
 export const IGNORE_SOURCE_SELF = 'self';
@@ -49,13 +53,15 @@ export const IGNORE_SOURCE_MODERATOR = 'moderator';
 
 /**
  * Build the map key for one account.
- * @param {string} platform PLATFORM_TWITCH or PLATFORM_YOUTUBE
- * @param {string|number} accountId Immutable platform account ID
+ * @param {string} platform PLATFORM_TWITCH, PLATFORM_YOUTUBE or PLATFORM_ALTSTREAM
+ * @param {string|number} accountId Immutable platform account ID. An AltStream ID
+ *   may come with or without its "as:" prefix.
  * @returns {string|null} Key, or null when the ID is missing
  */
 export function ignoreKey(platform, accountId) {
     if (!platform || accountId === undefined || accountId === null) return null;
-    const id = String(accountId).trim();
+    const trimmed = String(accountId).trim();
+    const id = platform === PLATFORM_ALTSTREAM ? stripPlatform(trimmed) : trimmed;
     return id ? `${platform}:${id}` : null;
 }
 
@@ -71,7 +77,7 @@ export function ignoreKey(platform, accountId) {
  * checks treated them the same way.
  *
  * @param {object} ttsConfig Channel config from getTtsState
- * @param {string} platform PLATFORM_TWITCH or PLATFORM_YOUTUBE
+ * @param {string} platform A PLATFORM_* constant
  * @param {string|number} accountId Immutable platform account ID
  * @returns {boolean}
  */
@@ -139,7 +145,7 @@ export function normalizeIgnoreEntry(value, key) {
  * key spells "constructor" cannot inherit a match from Object.prototype.
  *
  * @param {object} ttsConfig Channel config from getTtsState
- * @param {string} platform PLATFORM_TWITCH or PLATFORM_YOUTUBE
+ * @param {string} platform A PLATFORM_* constant
  * @param {string|number} accountId Immutable platform account ID
  * @returns {{ key: string, platform: string, accountId: string, label: string,
  *            source: string, by: string|null, at: string|null }|null}

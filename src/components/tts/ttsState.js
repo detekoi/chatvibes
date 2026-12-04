@@ -11,7 +11,7 @@ import {
     TTS_SPEED_MAX,
     TTS_SPEED_DEFAULT
 } from './ttsConstants.js';
-import { getChannelIdFromName } from '../../lib/allowList.js';
+import { resolveToChannelId } from '../../lib/allowList.js';
 import { buildIgnoreEntry } from '../../lib/ignoreList.js';
 import { isGloballyOptedOut } from '../../lib/globalOptOut.js';
 
@@ -66,17 +66,15 @@ function setBoundedCacheEntry(cache, key, value, ttlMs) {
 }
 
 /**
- * Resolves a channel identifier (login name or numeric ID) to the broadcaster's
- * Twitch User ID, which is the ttsChannelConfigs document key. A login the
- * allow-list does not know resolves to null — never to the login itself, which
- * would read or create a document under a key nothing else uses.
- * @param {string} identifier - Channel login name or numeric User ID
+ * Resolves a channel identifier (channel name or document key) to the
+ * ttsChannelConfigs document key: the Twitch User ID, or "as:<id>" for an AltStream
+ * channel. A name the allow-list does not know resolves to null — never to the
+ * name itself, which would read or create a document under a key nothing else uses.
+ * @param {string} identifier - Channel name or document key
  * @returns {string|null}
  */
 function resolveChannelId(identifier) {
-    if (!identifier) return null;
-    if (/^\d+$/.test(identifier)) return String(identifier);
-    return getChannelIdFromName(identifier) || null;
+    return resolveToChannelId(identifier);
 }
 
 /**
@@ -122,7 +120,7 @@ function _setupFirestoreListener() {
         .onSnapshot(snapshot => {
             logger.debug('TTS config snapshot received from Firestore listener.');
             snapshot.docChanges().forEach(change => {
-                const docId = change.doc.id; // Post-migration: this is the numeric Twitch User ID
+                const docId = change.doc.id; // The channel's document key: Twitch User ID, or "as:<id>"
                 const data = change.doc.data();
                 if (change.type === 'added' || change.type === 'modified') {
                     logger.info(`TTS config for ${docId} ${change.type}. Updating cache.`);
@@ -302,9 +300,10 @@ export async function setTtsStateFields(channelName, fields) {
 
 // --- Viewer preferences ---
 //
-// Keyed by the viewer's immutable platform account ID (Twitch user ID, or the
-// YouTube channel ID for YouTube chatters), never by login. A caller without an
-// ID gets no preferences and cannot write any.
+// Keyed by the viewer's immutable platform account ID, never by login: the bare
+// Twitch user ID, or "as:<id>" for an AltStream viewer (platform.viewerKey), so
+// the two can never share a document. A YouTube viewer has no record. A caller
+// without an ID gets no preferences and cannot write any.
 
 /**
  * The viewer's global (cross-channel) preferences from ttsUserPreferences.
@@ -331,12 +330,12 @@ export async function getGlobalUserPreferences(userId) {
 }
 
 /**
- * Whether a Twitch viewer opted out of TTS in every channel. Handlers ask this
+ * Whether a viewer opted out of TTS in every channel. Handlers ask this
  * before they format the viewer's text, so the words of an opted-out viewer
  * never reach the emote describer or the pronoun lookup. It shares the cache
  * of getGlobalUserPreferences, so a later preferences read for the same viewer
  * costs nothing. A failed read counts as not opted out, as it does in enqueue.
- * @param {string|null} userId Twitch user ID
+ * @param {string|null} userId Viewer record ID: Twitch user ID, or "as:<id>"
  * @returns {Promise<boolean>}
  */
 export async function isViewerGloballyOptedOut(userId) {

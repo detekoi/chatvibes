@@ -5,9 +5,32 @@ import { GoogleGenAI } from '@google/genai';
 import { withTimeout } from '../timeUtils.js';
 import config from '../../config/index.js';
 import logger from '../logger.js';
+import { platformDisplayName } from '../platform.js';
 import { getCachedDescription, cacheDescription } from './emoteCache.js';
 import { DEFAULT_LOCALE, languageNameForLocale } from '../../i18n/index.js';
 import { fetchEmoteImage, fetchAnimatedEmoteFrames } from './emoteImageFetcher.js';
+import { isEmoteSrc } from '../../components/tts/cardParts.js';
+
+// Limits for an emote image that is fetched from a URL a chat platform gave.
+const EMOTE_FETCH_TIMEOUT_MS = 5000;
+const EMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * True if the bot may fetch this emote image: an HTTPS URL on an emote host
+ * (cardParts.EMOTE_HOSTS), or on youtube.com, which serves the standard YouTube
+ * emojis that the card does not show.
+ */
+function isFetchableEmoteUrl(src) {
+    if (isEmoteSrc(src)) return true;
+    if (typeof src !== 'string' || src.length > 2048) return false;
+    try {
+        const url = new URL(src);
+        if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+        return url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com');
+    } catch {
+        return false;
+    }
+}
 
 const { geminiModel, timeoutMs, animatedTimeoutMs } = config.emote;
 
@@ -79,11 +102,11 @@ export function getGeminiClient() {
  * Build a context-aware emote prompt prefix.
  * @param {string} emoteName
  * @param {string | null} ownerName
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {string}
  */
 function buildEmoteContext(emoteName, ownerName, platform = 'twitch') {
-    const platformLabel = platform === 'youtube' ? 'YouTube' : 'Twitch';
+    const platformLabel = platformDisplayName(platform);
     if (ownerName) {
         return `${platformLabel} emote "${emoteName}" from ${ownerName}'s channel`;
     }
@@ -98,7 +121,7 @@ function buildEmoteContext(emoteName, ownerName, platform = 'twitch') {
  * @param {string | null} [ownerName]
  * @param {boolean} [isAnimated=false]
  * @param {string} [ownerId]
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {Promise<string | null>}
  * @param {string} [locale] - BCP-47 tag; the prompt asks for a reply in this language.
  */
@@ -179,7 +202,7 @@ export async function describeSingleEmote(emoteId, emoteName, ownerName = null, 
  * Describe multiple emotes in a single Gemini vision call.
  * Animated and static emotes are sent in separate parallel calls with dedicated prompts.
  * @param {Array<[string, string, string|null, boolean, string|null]>} emoteEntries - [emoteId, emoteName, ownerName, isAnimated, ownerId]
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {Promise<Map<string, string>>} Map of emoteId -> description
  * @param {string} [locale] - BCP-47 tag; the prompt asks for a reply in this language.
  */
@@ -309,7 +332,7 @@ export async function describeBatchEmotes(emoteEntries, platform = 'twitch', loc
         }
     };
 
-    const platformLabel = platform === 'youtube' ? 'YouTube' : 'Twitch';
+    const platformLabel = platformDisplayName(platform);
     const staticPrompt = `Describe each ${platformLabel} emote below in 2-6 words for text-to-speech. Use the emote name and channel name as clues to identify the subject — but do not echo the raw emote token verbatim in your reply (individual meaningful words from the name are fine). Focus on what it visually depicts. Be concise. No word "emote".${languageClause(locale)}`;
     const animatedPrompt = `Each emote below is animated — you are seeing sequential frames from its animation. Describe what happens across each animation in 2-6 words for text-to-speech. Use the emote name and channel name as clues to identify the subject — but do not echo the raw emote token verbatim in your reply (individual meaningful words from the name are fine). Focus on the action or transformation depicted. Be concise. No word "emote".${languageClause(locale)}`;
 
@@ -342,12 +365,27 @@ export async function describeEmoteFromUrl(imageUrl, cacheKey, emoteName, platfo
 
     try {
         const url = imageUrl.startsWith('//') ? `https:${imageUrl}` : imageUrl;
-        const response = await fetch(url);
+        // The URL comes from a chat platform. The bot fetches only HTTPS images on
+        // the emote hosts, also after a redirect, and only up to a size limit.
+        if (!isFetchableEmoteUrl(url)) {
+            logger.debug({ emoteName, platform }, 'Emote image URL is not on an emote host; not fetched');
+            return null;
+        }
+        const response = await fetch(url, { signal: AbortSignal.timeout(EMOTE_FETCH_TIMEOUT_MS) });
         if (!response.ok) {
             logger.debug({ imageUrl, status: response.status }, 'YouTube emote image fetch failed');
             return null;
         }
+        if (response.url && !isFetchableEmoteUrl(response.url)) {
+            logger.debug({ emoteName, platform }, 'Emote image redirected off the emote hosts; not read');
+            return null;
+        }
+        if (Number(response.headers.get('content-length')) > EMOTE_IMAGE_MAX_BYTES) {
+            logger.debug({ emoteName, platform }, 'Emote image is too large; not read');
+            return null;
+        }
         const arrayBuffer = await response.arrayBuffer();
+        if (arrayBuffer.byteLength > EMOTE_IMAGE_MAX_BYTES) return null;
         const contentType = response.headers.get('content-type') || 'image/png';
         const imagePart = {
             inlineData: { mimeType: contentType, data: Buffer.from(arrayBuffer).toString('base64') },

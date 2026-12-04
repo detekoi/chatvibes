@@ -32,7 +32,8 @@ import { resolveChannelLocale, languageNameForLocale } from '../../i18n/index.js
 import { runWithTiming } from '../ttsTiming.js';
 import { pickNotable } from './spotlightRouter.js';
 import { recordPick } from './spotlightLog.js';
-import { isTwitchUserIgnored, isYouTubeUserIgnored } from '../ignoreList.js';
+import { isIgnored } from '../ignoreList.js';
+import { PLATFORM_YOUTUBE, PLATFORM_ALTSTREAM, normalizePlatform } from '../platform.js';
 import { containsBannedWord } from '../bannedWords.js';
 
 // An idle channel keeps its context this long, then its entry is deleted.
@@ -44,13 +45,14 @@ let unsubscribeOwnership = null;
 
 /**
  * @typedef {object} SpotlightCandidate
- * @property {string} broadcasterId Twitch channel ID; a YouTube message uses the bound Twitch channel.
- * @property {string} channelName Twitch login (or the ID when no login is known); used to read the config.
+ * @property {string} broadcasterId Channel document key (Twitch ID, or "as:<id>"); a YouTube
+ *   message uses the bound Twitch channel.
+ * @property {string} channelName Channel name (or the key when no name is known); used to read the config.
  * @property {string|null} [id] Platform message ID.
  * @property {string} user Display name, sent to the router and written to the pick log.
  * @property {string|null} [userId] Platform account ID.
  * @property {string} text Clean message text, not formatted.
- * @property {'twitch'|'youtube'} platform
+ * @property {'twitch'|'youtube'|'altstream'} platform The viewer's platform. Anything else is read as Twitch.
  * @property {(pick: {reason: string}) => Promise<boolean>} speak Formats and dispatches the
  *   message as a spotlight clip. Resolves true when something was dispatched.
  */
@@ -89,11 +91,12 @@ function armIdle(entry) {
  * reacts to a message expects it not to be read a few seconds later.
  */
 function isBlockedNow(ttsConfig, candidate) {
-    const ignored = candidate.platform === 'youtube'
-        ? isYouTubeUserIgnored(ttsConfig, candidate.userId)
-        : isTwitchUserIgnored(ttsConfig, candidate.userId);
+    const ignored = isIgnored(ttsConfig, candidate.platform, candidate.userId);
     return ignored || containsBannedWord(candidate.text, ttsConfig.bannedWords);
 }
+
+// The timing label of a pick, by the platform its message came from.
+const TIMING_SOURCE = { [PLATFORM_YOUTUBE]: 'youtube', [PLATFORM_ALTSTREAM]: 'altstream' };
 
 function remember(entry, batch) {
     const { contextSize } = config.spotlight;
@@ -131,7 +134,7 @@ export function offerSpotlightCandidate(candidate) {
         user: String(candidate.user || ''),
         userId: candidate.userId ?? null,
         text,
-        platform: candidate.platform === 'youtube' ? 'youtube' : 'twitch',
+        platform: normalizePlatform(candidate.platform),
         speak: candidate.speak,
         at: Date.now(),
     });
@@ -166,7 +169,7 @@ async function speakPicks(entry, batch, picks) {
         }
         try {
             const dispatched = await runWithTiming({
-                source: candidate.platform === 'youtube' ? 'youtube' : 'eventsub',
+                source: TIMING_SOURCE[candidate.platform] || 'eventsub',
                 route: 'spotlight',
                 receivedMs: Date.now(),
                 spotlightWaitMs: decidedAt - candidate.at,

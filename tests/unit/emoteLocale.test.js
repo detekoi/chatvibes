@@ -203,3 +203,62 @@ describe('the system instruction is sent where the SDK reads it', () => {
         expect(request).not.toHaveProperty('systemInstruction');
     });
 });
+
+describe('an emote image is fetched from a URL only when the URL is safe', () => {
+    const realFetch = global.fetch;
+    const imageResponse = (over = {}) => ({
+        ok: true,
+        url: over.url,
+        headers: { get: name => (over.headers || { 'content-type': 'image/png' })[name] ?? null },
+        arrayBuffer: async () => over.body || new ArrayBuffer(8),
+    });
+
+    beforeEach(() => {
+        describer.initGeminiClient('test-key');
+        generateContent.mockResolvedValue({ text: JSON.stringify({ description: 'a waving hand' }) });
+        global.fetch = jest.fn(async url => imageResponse({ url }));
+    });
+    afterEach(() => { global.fetch = realFetch; });
+
+    test.each([
+        ['https://yt3.ggpht.com/wave=w24-h24', 'k1'],
+        ['//yt3.ggpht.com/wave=w24-h24', 'k2'],
+        ['https://www.youtube.com/s/gaming/emoji/abc/emoji_u1f600.svg', 'k3'],
+        ['https://altstream.online/emotes/1.png', 'k4'],
+    ])('fetches %s', async (url, key) => {
+        await expect(describer.describeEmoteFromUrl(url, key, 'wave', 'youtube', 'en')).resolves.toBe('a waving hand');
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        expect(global.fetch.mock.calls[0][1].signal).toBeDefined();
+    });
+
+    test.each([
+        ['http://altstream.online/emotes/1.png'],
+        ['https://169.254.169.254/latest/meta-data'],
+        ['http://localhost:8080/admin'],
+        ['https://example.com/x.png'],
+        ['https://altstream.online.evil.example/x.png'],
+        ['file:///etc/passwd'],
+    ])('does not fetch %s', async url => {
+        await expect(describer.describeEmoteFromUrl(url, 'bad', 'x', 'altstream', 'en')).resolves.toBeNull();
+        expect(global.fetch).not.toHaveBeenCalled();
+        expect(generateContent).not.toHaveBeenCalled();
+    });
+
+    test('does not read an image that redirected off the emote hosts', async () => {
+        const arrayBuffer = jest.fn();
+        global.fetch = jest.fn(async () => ({ ...imageResponse({ url: 'https://example.com/x.png' }), arrayBuffer }));
+        await expect(describer.describeEmoteFromUrl('https://altstream.online/e/2.png', 'r1', 'x', 'altstream', 'en')).resolves.toBeNull();
+        expect(arrayBuffer).not.toHaveBeenCalled();
+    });
+
+    test('does not read an image over the size limit', async () => {
+        const arrayBuffer = jest.fn();
+        global.fetch = jest.fn(async url => ({
+            ...imageResponse({ url, headers: { 'content-type': 'image/png', 'content-length': String(50 * 1024 * 1024) } }),
+            arrayBuffer,
+        }));
+        await expect(describer.describeEmoteFromUrl('https://altstream.online/e/3.png', 's1', 'x', 'altstream', 'en')).resolves.toBeNull();
+        expect(arrayBuffer).not.toHaveBeenCalled();
+        expect(generateContent).not.toHaveBeenCalled();
+    });
+});

@@ -3,41 +3,69 @@ import logger from './logger.js';
 import { sendMessage } from '../components/twitch/chatClient.js';
 import { sleep } from './timeUtils.js';
 import { getTtsState } from '../components/tts/ttsState.js';
-
-const messageQueue = [];
-let isSending = false;
+import { PLATFORM_TWITCH, PLATFORM_ALTSTREAM, platformOf } from './platform.js';
 
 // Helix Chat API rate limits are generally higher, but let's keep a safe buffer.
 // 100ms delay between messages is usually safe for Helix.
 const SEND_INTERVAL_MS = 200;
 const MAX_MESSAGE_LENGTH = 500;
 
-async function _processMessageQueue() {
-    if (isSending || messageQueue.length === 0) {
+/**
+ * Send one AltStream message. Loaded on first use, so that a process (or a
+ * test) that never talks to AltStream does not load its client.
+ */
+async function sendAltStreamMessage(channel, text, { replyToId }) {
+    const { sendToChannel } = await import('../components/altstream/altstreamClient.js');
+    return sendToChannel(channel, text, { replyToId });
+}
+
+// One queue for each platform, so that a slow AltStream request never holds up
+// a Twitch reply. The interval is per queue: AltStream counts its own rate limit
+// in altstreamClient.js.
+const SENDERS = {
+    [PLATFORM_TWITCH]: { send: sendMessage, intervalMs: SEND_INTERVAL_MS, label: 'Helix' },
+    [PLATFORM_ALTSTREAM]: { send: sendAltStreamMessage, intervalMs: SEND_INTERVAL_MS, label: 'AltStream' },
+};
+
+const queues = new Map(); // platform -> { items: [], sending: boolean }
+
+function queueFor(platform) {
+    let q = queues.get(platform);
+    if (!q) {
+        q = { items: [], sending: false };
+        queues.set(platform, q);
+    }
+    return q;
+}
+
+async function _processMessageQueue(platform) {
+    const q = queueFor(platform);
+    const sender = SENDERS[platform];
+    if (q.sending || q.items.length === 0) {
         return;
     }
 
-    isSending = true;
-    logger.debug(`WildcatTTS: Starting Chat sender queue processing (length: ${messageQueue.length})`);
+    q.sending = true;
+    logger.debug(`WildcatTTS: Starting Chat sender queue processing (platform: ${platform}, length: ${q.items.length})`);
 
-    while (messageQueue.length > 0) {
-        const { channel, text, replyToId } = messageQueue.shift();
+    while (q.items.length > 0) {
+        const { channel, text, replyToId } = q.items.shift();
         logger.debug(`WildcatTTS: Sending queued message to ${channel}: "${text.substring(0, 30)}..."`);
 
         try {
-            const success = await sendMessage(channel, text, { replyToId });
+            const success = await sender.send(channel, text, { replyToId });
             if (!success) {
-                logger.warn({ channel, text: text.substring(0, 30) }, 'WildcatTTS: Failed to send message via Helix.');
+                logger.warn({ channel, text: text.substring(0, 30) }, `WildcatTTS: Failed to send message via ${sender.label}.`);
             }
-            await sleep(SEND_INTERVAL_MS);
+            await sleep(sender.intervalMs);
         } catch (error) {
             logger.error({ err: error, channel, text: `"${text.substring(0, 30)}..."` }, 'WildcatTTS: Error in message queue processing.');
-            await sleep(SEND_INTERVAL_MS);
+            await sleep(sender.intervalMs);
         }
     }
 
-    logger.debug('WildcatTTS: Chat sender queue processed.');
-    isSending = false;
+    logger.debug(`WildcatTTS: Chat sender queue processed (platform: ${platform}).`);
+    q.sending = false;
 }
 
 export function initializeChatSender() {
@@ -45,9 +73,9 @@ export function initializeChatSender() {
 }
 
 /**
- * Adds a message to the rate-limited send queue.
+ * Adds a message to the rate-limited send queue of the channel's platform.
  * Truncates message if it exceeds MAX_MESSAGE_LENGTH.
- * @param {string} channel Channel name.
+ * @param {string} channel Channel name ("#login" for Twitch, "#as:login" for AltStream).
  * @param {string} text Message text.
  * @param {object} [options={}] Optional params.
  * @param {string|null} [options.replyToId=null] The ID of the message to reply to.
@@ -55,6 +83,13 @@ export function initializeChatSender() {
 export async function enqueueMessage(channel, text, options = {}) {
     if (!channel || !text || typeof channel !== 'string' || typeof text !== 'string' || text.trim().length === 0) {
         logger.warn({ channel, text }, 'WildcatTTS: Attempted to queue invalid message.');
+        return;
+    }
+
+    // A platform with no sender (YouTube is read-only) gets nothing.
+    const platform = platformOf(channel);
+    if (!SENDERS[platform]) {
+        logger.debug({ channel, platform }, 'WildcatTTS: No chat sender for this platform - message not queued');
         return;
     }
 
@@ -79,15 +114,17 @@ export async function enqueueMessage(channel, text, options = {}) {
         finalText = finalText.substring(0, MAX_MESSAGE_LENGTH - 3) + '...';
     }
 
-    messageQueue.push({ channel, text: finalText, replyToId });
-    logger.debug(`WildcatTTS: Message queued for ${channel}. Queue size: ${messageQueue.length}`);
+    const q = queueFor(platform);
+    q.items.push({ channel, text: finalText, replyToId });
+    logger.debug(`WildcatTTS: Message queued for ${channel}. Queue size: ${q.items.length}`);
 
-    if (!isSending) {
-        _processMessageQueue().catch(err => logger.error({ err }, "WildcatTTS: Error in _processMessageQueue trigger"));
+    if (!q.sending) {
+        _processMessageQueue(platform).catch(err => logger.error({ err }, "WildcatTTS: Error in _processMessageQueue trigger"));
     }
 }
 
 export function clearMessageQueue() {
-    logger.info(`WildcatTTS: Clearing Chat message queue (${messageQueue.length} messages).`);
-    messageQueue.length = 0;
+    const total = [...queues.values()].reduce((n, q) => n + q.items.length, 0);
+    logger.info(`WildcatTTS: Clearing Chat message queue (${total} messages).`);
+    for (const q of queues.values()) q.items.length = 0;
 }

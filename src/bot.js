@@ -22,7 +22,7 @@ import { createLeaderElection } from './lib/leaderElection.js';
 import { startChannelLanguageSync, stopChannelLanguageSync } from './lib/channelLanguageSync.js';
 
 // Channel Management
-import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges } from './components/twitch/channelManager.js';
+import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges, activateDevAltStreamChannels, activateDevTwitchChannels } from './components/twitch/channelManager.js';
 
 // Pub/Sub for cross-instance TTS communication
 import { initializePubSub, subscribeTtsEvents, closePubSub } from './lib/pubsub.js';
@@ -32,6 +32,7 @@ import { isOwnershipEnabled, notePlayer, startChannelOwnership, stopChannelOwner
 import { wireChannelHandover, handOffRemainingQueues } from './lib/channelHandover.js';
 import { wireSpotlightOwnership } from './lib/spotlight/spotlightBuffer.js';
 import { getChannelIdFromName } from './lib/allowList.js';
+import { PLATFORM_TWITCH } from './lib/platform.js';
 import { getChannelsWithClients } from './components/web/server.js';
 import { handleForwardedNotification } from './components/twitch/eventsub.js';
 
@@ -281,10 +282,24 @@ async function main() {
             }
             config.twitch.channels = [...new Set(envChannels)];
             logger.info(`WildcatTTS: Loaded ${config.twitch.channels.length} channels from .env: [${config.twitch.channels.join(', ')}]`);
+
+            // AltStream test channels (ALTSTREAM_CHANNELS). Their events come from the event proxy.
+            const altStreamDevChannels = (process.env.ALTSTREAM_CHANNELS || '')
+                .split(',')
+                .map(ch => ch.trim().toLowerCase())
+                .filter(Boolean);
+            if (altStreamDevChannels.length > 0) {
+                // The allow-list is no longer empty after this, so it must also
+                // hold the Twitch test channels.
+                await activateDevTwitchChannels(config.twitch.channels);
+                const switchedOn = await activateDevAltStreamChannels(altStreamDevChannels);
+                logger.info({ channels: switchedOn }, 'WildcatTTS (DEV MODE): AltStream test channels switched on');
+            }
         } else {
             logger.info('WildcatTTS: Cloud environment detected or not development. Loading channels from Firestore.');
             try {
-                const managedChannels = await getActiveManagedChannels();
+                // Twitch channels only: config.twitch.channels is the Twitch join list.
+                const managedChannels = await getActiveManagedChannels({ platform: PLATFORM_TWITCH });
                 // Every instance, not just the leader, keeps its allow-list
                 // current: webhook routing, the browser-source gate and queue
                 // handover all read it.
@@ -438,7 +453,15 @@ async function main() {
 
                 if (!channelChangeListener) {
                     logger.info('WildcatTTS: Setting up Firestore channel change listener.');
-                    channelChangeListener = listenForChannelChanges();
+                    // AltStream channels are subscribed at the chat proxy the way
+                    // Twitch channels are at EventSub: by the leader, from this
+                    // listener, its first snapshot included. Loaded on first use.
+                    channelChangeListener = listenForChannelChanges({
+                        onAltStreamChanges: async (changes, opts) => {
+                            const { syncAltStreamSubscriptions } = await import('./components/altstream/subscriptionSync.js');
+                            await syncAltStreamSubscriptions(changes, opts);
+                        },
+                    });
                 }
             } else {
                 logger.info('WildcatTTS (DEV MODE): Skipping EventSub sync (assuming manual setup or ngrok).');

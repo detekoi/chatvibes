@@ -26,6 +26,10 @@
   "announce.yt.supersticker": "{user} sent a Super Sticker",
   "announce.yt.member.message": "New YouTube member {user}: {subtext}. ",
   "announce.yt.member": "{user} just became a YouTube member! ",
+  "announce.as.tip": "{user} tipped {amount}!",
+  "announce.as.tip.noAmount": "{user} sent a tip!",
+  "announce.as.shop": "{user} bought {item}!",
+  "announce.as.shop.noItem": "{user} bought something from the shop!",
   "announce.spotlight": "{user} said: {message}",
   "emoji.wrap": "({description} emoji)",
   "emote.wrap": "({description} emote)",
@@ -174,6 +178,8 @@
   "cmd.ignore.removed": "{user} will no longer be ignored by TTS.",
   "cmd.ignore.removeFailed": "{user} was not on the ignore list or could not be removed.",
   "cmd.ignore.updateFailed": "Could not update the ignore list right now.",
+  "cmd.ignore.altstreamNotFound": "No AltStream account named \"{user}\" exists.",
+  "cmd.ignore.altstreamLookupFailed": "The bot could not look up \"{user}\" on AltStream. Try again later.",
   "cmd.pronounce.usage": "Usage: {usage}",
   "cmd.pronounce.noneCustom": "No custom pronunciations. {count} built-in entries are active. Add one with: !tts pronounce <word> = <how to say it>",
   "cmd.pronounce.entryOff": "{word} (off)",
@@ -205,6 +211,7 @@
   "cmd.pronounce.saved": "\"{word}\" will now be said as \"{say}\".",
   "cmd.pronounce.error": "Something went wrong handling that pronunciation command.",
   "cmd.emote.usage": "Usage: !tts emote <name> — view. !tts emote regenerate <name> — clear. !tts emote set <name> = <description> — set manually.",
+  "cmd.emote.notOnAltStream": "You cannot change emote descriptions on AltStream.",
   "cmd.emote.setUsage": "Usage: !tts emote set <emoteName> = <description>",
   "cmd.emote.lookupFailed": "Could not look up channel info.",
   "cmd.emote.updated": "{count, plural, one {Updated # \"{name}\" description to: \"{description}\"} other {Updated # \"{name}\" descriptions to: \"{description}\"}}",
@@ -234,6 +241,7 @@
   "cmd.redeems.mutedSuffix": "{title} (muted)",
   "cmd.redeems.needsAuth": "The bot cannot read the reward list. The broadcaster must sign in to the dashboard to give access.",
   "cmd.redeems.lookupFailed": "The bot could not get the channel point rewards from Twitch. Try again later.",
+  "cmd.redeems.lookupFailedAltStream": "The bot could not get the rewards from AltStream. Try again later.",
   "cmd.redeems.notFound": "No channel point reward matches \"{title}\". Use \"!tts redeems all\" to see the list.",
   "cmd.redeems.ambiguous": "\"{title}\" matches more than one reward: {candidates}. Use the full name.",
   "cmd.redeems.isTtsReward": "\"{title}\" is the TTS reward. To switch it off, use the dashboard.",
@@ -344,6 +352,9 @@
     "cmd.spotlight.set": "'Spotlight guidance' is text from the streamer that tells spotlight mode which chat messages to prefer. In spotlight mode, a model picks the few chat messages that are worth reading aloud. {value} is the guidance as a moderator wrote it. Keep it as it is. 'spotlight mode' is the TTS mode named 'spotlight', a literal setting value.",
     "cmd.spotlight.off": "'Spotlight guidance' is text from the streamer that tells spotlight mode which chat messages to prefer. In spotlight mode, a model picks the few chat messages that are worth reading aloud.",
     "cmd.spotlight.tooLong": "A moderator wrote spotlight guidance that is longer than the limit. {max} is a number of characters.",
-    "cmd.spotlight.failed": "The bot did not save a change to the spotlight guidance. The bot sends the same reply for new guidance and for a removal."
+    "cmd.spotlight.failed": "The bot did not save a change to the spotlight guidance. The bot sends the same reply for new guidance and for a removal.",
+    "announce.as.tip": "{user} is the display name of the viewer who tipped. {amount} is a money amount with its currency, already formatted for the language (for example \"$5.00\").",
+    "announce.as.shop": "AltStream channels can have a shop. {user} is the display name of the buyer. {item} is the name of the item, as the streamer wrote it; never translate it.",
+    "cmd.ignore.altstreamNotFound": "AltStream is the name of a streaming platform; never translate it. {user} is the name that the moderator typed."
   }
 }

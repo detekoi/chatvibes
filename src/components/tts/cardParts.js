@@ -10,8 +10,9 @@
 // copy of the list, because it cannot import this file). Change both together.
 
 // Twitch serves its emotes from static-cdn.jtvnw.net. YouTube custom emotes come from
-// the Google image hosts that the chat overlay in wildcat-home also accepts.
-const EMOTE_HOSTS = ['static-cdn.jtvnw.net', 'ggpht.com', 'googleusercontent.com', 'ytimg.com', 'gstatic.com'];
+// the Google image hosts that the chat overlay in wildcat-home also accepts. AltStream
+// serves its emotes and stickers from altstream.online.
+const EMOTE_HOSTS = ['static-cdn.jtvnw.net', 'ggpht.com', 'googleusercontent.com', 'ytimg.com', 'gstatic.com', 'altstream.online'];
 // Twitch emote IDs are digits, or "emotesv2_" and hex digits.
 const TWITCH_EMOTE_ID = /^[A-Za-z0-9_]{1,64}$/;
 const NAME_MAX = 50;

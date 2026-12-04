@@ -58,7 +58,7 @@ The bot also remembers each removal for 2 minutes. A message can still be on its
 
 Twitch does not keep two webhooks in order, and a spam filter bans in the same second as the message. The ban can therefore arrive before the message. For this reason a timeout or a ban also covers messages that reach the bot up to 5 seconds after it (`REMOVAL_GRACE_MS`). A viewer cannot post during a timeout. The only message that can be lost is one written right after a 1-second purge. A message that arrives later than that is read as usual. Each chat item carries `chatAtMs`, the time that the message reached the bot, for this comparison. `chatHandler.js` sets it, because the timing context is gone after a spotlight wait or a Pub/Sub hop.
 
-Only speech made from a Twitch chat message is removed. Announcements, the TTS reward and YouTube messages have no Twitch chat message, so they stay. A cheer is a chat message, so it is removed. A removal acts in every mode, also with the engine off.
+Only speech made from a chat message is removed. Announcements, the TTS reward and YouTube messages have no chat message to remove, so they stay. A cheer is a chat message, so it is removed. A removal acts in every mode, also with the engine off.
 
 These cases are not covered:
 
@@ -67,6 +67,7 @@ These cases are not covered:
 - A clip held for a reconnect (`holdClip`) is not dropped.
 - The record of sent clips stays on the instance that sent them. After a change of owner, the new owner cannot name the clips that wait in the player.
 - `/clear` (`channel.chat.clear`) is not subscribed.
+- AltStream sends the same two removals as the events `delete` (one message ID) and `clear`. A `clear` that names a viewer removes that viewer's clips. A `clear` that names nobody removes all chat clips of the channel. A removal matches only clips of its own platform, because a message ID is unique only within one platform (`altstream/events.js`).
 - A spotlight candidate stays in the buffer and in the router context. If the router picks it, `enqueue` drops the clip, but the pick log can still list it.
 - YouTube chat sends no removals.
 
