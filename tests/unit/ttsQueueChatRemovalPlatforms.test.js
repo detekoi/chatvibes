@@ -74,6 +74,16 @@ describe('ttsQueue chat removal across platforms', () => {
         expect(queue(ALT)).toEqual(['other viewer']);
     });
 
+    it('an AltStream timeout stops a message of that viewer that is still on its way', async () => {
+        ttsQueue.removeChatClips(ALT, { userId: 'as:7', platform: 'altstream', atMs: Date.now() });
+        // The chat handler sends the bare author ID, and names the platform.
+        await chat(ALT, 'late', { platform: 'altstream', messageId: 'a3' });
+        // An item without a platform on an AltStream channel is an AltStream viewer.
+        await chat(ALT, 'late too', { messageId: 'a4' });
+        await chat(ALT, 'other viewer', { platform: 'altstream', messageId: 'a5', userId: '8' });
+        expect(queue(ALT)).toEqual(['other viewer']);
+    });
+
     it('a Twitch timeout does not reach an AltStream viewer with the same ID', async () => {
         await chat(ALT, 'alt', { platform: 'altstream', messageId: 'a1' });
         ttsQueue.removeChatClips(ALT, { userId: '7', atMs: Date.now() });

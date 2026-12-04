@@ -22,7 +22,7 @@ import { createLeaderElection } from './lib/leaderElection.js';
 import { startChannelLanguageSync, stopChannelLanguageSync } from './lib/channelLanguageSync.js';
 
 // Channel Management
-import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges, activateDevAltStreamChannels } from './components/twitch/channelManager.js';
+import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges, activateDevAltStreamChannels, activateDevTwitchChannels } from './components/twitch/channelManager.js';
 
 // Pub/Sub for cross-instance TTS communication
 import { initializePubSub, subscribeTtsEvents, closePubSub } from './lib/pubsub.js';
@@ -289,6 +289,9 @@ async function main() {
                 .map(ch => ch.trim().toLowerCase())
                 .filter(Boolean);
             if (altStreamDevChannels.length > 0) {
+                // The allow-list is no longer empty after this, so it must also
+                // hold the Twitch test channels.
+                await activateDevTwitchChannels(config.twitch.channels);
                 const switchedOn = await activateDevAltStreamChannels(altStreamDevChannels);
                 logger.info({ channels: switchedOn }, 'WildcatTTS (DEV MODE): AltStream test channels switched on');
             }

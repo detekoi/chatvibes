@@ -452,6 +452,36 @@ export async function getAllManagedChannels({ platform } = {}) {
 // OBS token change listener removed: web UI writes obsSocketSecretName directly to ttsChannelConfigs.
 
 /**
+ * Local development only: put the TWITCH_CHANNELS channels in the allow-list.
+ * An empty allow-list permits every channel, and the development mode relies on
+ * that. The first AltStream test channel fills the list, so the Twitch test
+ * channels must be in it too. A channel with a managedChannels document is
+ * registered with its Twitch user ID; one without is registered by name only.
+ * @param {string[]} logins - Twitch logins.
+ */
+export async function activateDevTwitchChannels(logins) {
+    const wanted = [...new Set((logins || []).map(l => String(l).trim().toLowerCase()).filter(Boolean))];
+    const ids = new Map();
+    // Firestore permits 30 values in one "in" filter.
+    for (let i = 0; i < wanted.length; i += 30) {
+        try {
+            const snapshot = await _getDb().collection(MANAGED_CHANNELS_COLLECTION)
+                .where('channelName', 'in', wanted.slice(i, i + 30)).get();
+            snapshot.forEach(doc => {
+                const data = doc.data() || {};
+                if (platformOf(doc.id) !== PLATFORM_TWITCH) return;
+                const login = String(data.channelName || '').trim().toLowerCase();
+                const id = data.twitchUserId || (/^\d+$/.test(doc.id) ? doc.id : null);
+                if (login && id) ids.set(login, String(id));
+            });
+        } catch (err) {
+            logger.warn({ err: err.message }, '[Dev] Could not read the Twitch test channels; they are allowed by name only');
+        }
+    }
+    for (const login of wanted) setChannelActive(login, ids.get(login) || null, true);
+}
+
+/**
  * Local development only: switch on AltStream channels named in ALTSTREAM_CHANNELS.
  * Their managedChannels documents stay isActive:false, so the deployed bot ignores them.
  * Only the named channels are read into the allow-list.

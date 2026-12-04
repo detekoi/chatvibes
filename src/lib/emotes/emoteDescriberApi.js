@@ -9,6 +9,28 @@ import { platformDisplayName } from '../platform.js';
 import { getCachedDescription, cacheDescription } from './emoteCache.js';
 import { DEFAULT_LOCALE, languageNameForLocale } from '../../i18n/index.js';
 import { fetchEmoteImage, fetchAnimatedEmoteFrames } from './emoteImageFetcher.js';
+import { isEmoteSrc } from '../../components/tts/cardParts.js';
+
+// Limits for an emote image that is fetched from a URL a chat platform gave.
+const EMOTE_FETCH_TIMEOUT_MS = 5000;
+const EMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * True if the bot may fetch this emote image: an HTTPS URL on an emote host
+ * (cardParts.EMOTE_HOSTS), or on youtube.com, which serves the standard YouTube
+ * emojis that the card does not show.
+ */
+function isFetchableEmoteUrl(src) {
+    if (isEmoteSrc(src)) return true;
+    if (typeof src !== 'string' || src.length > 2048) return false;
+    try {
+        const url = new URL(src);
+        if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+        return url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com');
+    } catch {
+        return false;
+    }
+}
 
 const { geminiModel, timeoutMs, animatedTimeoutMs } = config.emote;
 
@@ -343,12 +365,27 @@ export async function describeEmoteFromUrl(imageUrl, cacheKey, emoteName, platfo
 
     try {
         const url = imageUrl.startsWith('//') ? `https:${imageUrl}` : imageUrl;
-        const response = await fetch(url);
+        // The URL comes from a chat platform. The bot fetches only HTTPS images on
+        // the emote hosts, also after a redirect, and only up to a size limit.
+        if (!isFetchableEmoteUrl(url)) {
+            logger.debug({ emoteName, platform }, 'Emote image URL is not on an emote host; not fetched');
+            return null;
+        }
+        const response = await fetch(url, { signal: AbortSignal.timeout(EMOTE_FETCH_TIMEOUT_MS) });
         if (!response.ok) {
             logger.debug({ imageUrl, status: response.status }, 'YouTube emote image fetch failed');
             return null;
         }
+        if (response.url && !isFetchableEmoteUrl(response.url)) {
+            logger.debug({ emoteName, platform }, 'Emote image redirected off the emote hosts; not read');
+            return null;
+        }
+        if (Number(response.headers.get('content-length')) > EMOTE_IMAGE_MAX_BYTES) {
+            logger.debug({ emoteName, platform }, 'Emote image is too large; not read');
+            return null;
+        }
         const arrayBuffer = await response.arrayBuffer();
+        if (arrayBuffer.byteLength > EMOTE_IMAGE_MAX_BYTES) return null;
         const contentType = response.headers.get('content-type') || 'image/png';
         const imagePart = {
             inlineData: { mimeType: contentType, data: Buffer.from(arrayBuffer).toString('base64') },

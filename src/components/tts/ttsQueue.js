@@ -109,13 +109,25 @@ export async function enqueue(channelName, eventData, sharedSessionInfo = null) 
         logger.debug(logData, `TTS_ENQUEUE_CALLED for user: ${user}, type: ${type}, text: "${text.substring(0, 30)}..."`);
     }
 
+    // The viewer's platform: the item says so (YouTube always does), or else it is
+    // the channel's own platform. An item without a platform on an AltStream
+    // channel is therefore an AltStream viewer, never a Twitch one with the same ID.
+    const viewerPlatform = eventData.platform || platformOf(channelName);
+    // Preferences are keyed by account ID; an event without one (anonymous gift,
+    // system announcement) gets channel defaults. An AltStream ID is held as
+    // "as:<id>" from here on, so a removal and `!tts stop` match it in that form.
+    const userId = viewerPlatform === PLATFORM_ALTSTREAM
+        ? withPlatform(PLATFORM_ALTSTREAM, eventData.userId)
+        : eventData.userId;
+
     // The time the chat message reached the bot. A timeout or a clear removes only
     // the messages that came before it.
     const chatAtMs = eventData.messageId
         ? (eventData.chatAtMs ?? currentTiming()?.receivedMs ?? Date.now())
         : null;
-    if (eventData.messageId && isRemovedChat(channelName, { ...eventData, chatAtMs })) {
-        logger.debug({ channelName, userId: eventData.userId, type }, 'A moderator removed this chat message; not speaking it');
+    // The removal check reads the same platform and ID form as the removal itself.
+    if (eventData.messageId && isRemovedChat(channelName, { ...eventData, userId, platform: viewerPlatform, chatAtMs })) {
+        logger.debug({ channelName, userId, type }, 'A moderator removed this chat message; not speaking it');
         return;
     }
 
@@ -131,16 +143,6 @@ export async function enqueue(channelName, eventData, sharedSessionInfo = null) 
         return;
     }
 
-    // The viewer's platform: the item says so (YouTube always does), or else it is
-    // the channel's own platform. An item without a platform on an AltStream
-    // channel is therefore an AltStream viewer, never a Twitch one with the same ID.
-    const viewerPlatform = eventData.platform || platformOf(channelName);
-    // Preferences are keyed by account ID; an event without one (anonymous gift,
-    // system announcement) gets channel defaults. An AltStream ID is held as
-    // "as:<id>" from here on, so a removal and `!tts stop` match it in that form.
-    const userId = viewerPlatform === PLATFORM_ALTSTREAM
-        ? withPlatform(PLATFORM_ALTSTREAM, eventData.userId)
-        : eventData.userId;
     // Check if viewer preferences are allowed (defaults to true if not set)
     const allowViewerPrefs = ttsStatus && ttsStatus.allowViewerPreferences !== false;
     // Viewer preferences and the global opt-out live on the viewer's own record:

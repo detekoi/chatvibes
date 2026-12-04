@@ -121,7 +121,7 @@ describe('a chat message', () => {
             broadcasterId: CHANNEL_KEY,
             channelName: CHANNEL_NAME,
             platform: 'altstream',
-            userId: VIEWER_ID,
+            userId: `as:${VIEWER_ID}`,
         }));
     });
 

@@ -99,15 +99,20 @@ export function createFakeFirestore() {
             .map(([p, d]) => ({ path: p, data: d }));
     }
 
-    function queryRef(path, orderField = null) {
+    function queryRef(path, orderField = null, filters = []) {
+        const matches = (data, [field, op, value]) => (op === 'in'
+            ? Array.isArray(value) && value.includes(data?.[field])
+            : data?.[field] === value);
         const run = () => {
-            const rows = childDocs(path);
+            const rows = childDocs(path).filter(r => filters.every(f => matches(r.data, f)));
             if (orderField) rows.sort((x, y) => toComparable(x.data[orderField]) - toComparable(y.data[orderField]));
             return rows;
         };
         return {
-            orderBy: field => queryRef(path, field),
-            limit: () => queryRef(path, orderField),
+            orderBy: field => queryRef(path, field, filters),
+            limit: () => queryRef(path, orderField, filters),
+            // Only "==" and "in" are needed by the code under test.
+            where: (field, op, value) => queryRef(path, orderField, [...filters, [field, op, value]]),
             get: async () => {
                 const rows = run();
                 const out = rows.map(r => ({ ...snapshot(r.path, r.data), ref: docRef(r.path) }));

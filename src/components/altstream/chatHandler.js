@@ -269,7 +269,8 @@ export async function handleAltStreamChat(event, { channelName, channelKey, logi
             channelName,
             id: messageId || null,
             user: displayName,
-            userId: author.id,
+            // "as:<id>": the form the pick log keeps (spotlightLog.js).
+            userId: recordId,
             text: cleanMessage,
             platform: PLATFORM_ALTSTREAM,
             speak: () => speak('spotlight'),
