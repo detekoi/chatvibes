@@ -137,6 +137,7 @@
   "cmd.say.disabled": "Il TTS è attualmente disabilitato.",
   "cmd.preferences.disabled": "Lo streamer ha disabilitato le impostazioni vocali personalizzate per questo canale.",
   "cmd.preferences.link": "Configura le tue impostazioni TTS qui → {url}",
+  "cmd.preferences.altstream": "Imposta la tua voce TTS in chat: !tts voice <id_voce>, !tts pitch <numero|parola>, !tts speed <numero|parola>, !tts language <lingua>, !tts style <testo>. Aggiungi reset a uno qualsiasi di questi per usare il valore predefinito del canale. !tts voices rimanda alla lista delle voci.",
   "cmd.voices.link": "Trovi l'elenco delle voci disponibili qui: {docLink}",
   "cmd.commands.link": "Trovi l'elenco completo dei comandi qui: {docLink}",
   "cmd.languages.link": "Trovi l'elenco delle opzioni di boost lingua disponibili qui: {docLink}",

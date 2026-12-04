@@ -137,6 +137,7 @@
   "cmd.say.disabled": "Το TTS είναι αυτή τη στιγμή απενεργοποιημένο.",
   "cmd.preferences.disabled": "Ο streamer έχει απενεργοποιήσει τις προσωπικές ρυθμίσεις φωνής για αυτό το κανάλι.",
   "cmd.preferences.link": "Ρύθμισε τις επιλογές TTS σου εδώ → {url}",
+  "cmd.preferences.altstream": "Ρύθμισε τη φωνή TTS σου στο chat: !tts voice <id_φωνής>, !tts pitch <αριθμός|λέξη>, !tts speed <αριθμός|λέξη>, !tts language <γλώσσα>, !tts style <κείμενο>. Πρόσθεσε reset σε οποιοδήποτε από αυτά για να χρησιμοποιείται η προεπιλογή του καναλιού. Το !tts voices οδηγεί στη λίστα φωνών.",
   "cmd.voices.link": "Μπορείς να βρεις τη λίστα των διαθέσιμων φωνών εδώ: {docLink}",
   "cmd.commands.link": "Μπορείς να βρεις την πλήρη λίστα των εντολών εδώ: {docLink}",
   "cmd.languages.link": "Μπορείς να βρεις τη λίστα επιλογών boost γλώσσας εδώ: {docLink}",

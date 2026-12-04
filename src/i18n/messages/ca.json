@@ -137,6 +137,7 @@
   "cmd.say.disabled": "El TTS està desactivat actualment.",
   "cmd.preferences.disabled": "L'streamer ha desactivat la configuració de veu personal per a aquest canal.",
   "cmd.preferences.link": "Configura els paràmetres del TTS aquí → {url}",
+  "cmd.preferences.altstream": "Configura la teva veu TTS al xat: !tts voice <id_veu>, !tts pitch <número|paraula>, !tts speed <número|paraula>, !tts language <idioma>, !tts style <text>. Afegeix reset a qualsevol per fer servir la configuració per defecte del canal. !tts voices enllaça a la llista de veus.",
   "cmd.voices.link": "Pots trobar la llista de veus disponibles aquí: {docLink}",
   "cmd.commands.link": "Pots trobar la llista completa de comandes aquí: {docLink}",
   "cmd.languages.link": "Pots trobar la llista d'opcions de millora d'idioma disponibles aquí: {docLink}",

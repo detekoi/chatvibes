@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS on tällä hetkellä pois käytöstä.",
   "cmd.preferences.disabled": "Striimaaja on poistanut henkilökohtaiset ääniasetukset käytöstä tällä kanavalla.",
   "cmd.preferences.link": "Määritä TTS-asetuksesi täällä → {url}",
+  "cmd.preferences.altstream": "Aseta TTS-äänesi chatissa: !tts voice <äänen_id>, !tts pitch <numero|sana>, !tts speed <numero|sana>, !tts language <kieli>, !tts style <teksti>. Lisää reset minkä tahansa perään käyttääksesi kanavan oletusta. !tts voices linkkaa äänilistaan.",
   "cmd.voices.link": "Löydät luettelon käytettävissä olevista äänistä täältä: {docLink}",
   "cmd.commands.link": "Löydät kattavan komentoluettelon täältä: {docLink}",
   "cmd.languages.link": "Löydät luettelon saatavilla olevista kielivaihtoehdoista täältä: {docLink}",

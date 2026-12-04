@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS kini dilumpuhkan.",
   "cmd.preferences.disabled": "Penstrim telah melumpuhkan tetapan suara peribadi untuk saluran ini.",
   "cmd.preferences.link": "Konfigurasikan tetapan TTS anda di sini → {url}",
+  "cmd.preferences.altstream": "Tetapkan suara TTS anda dalam chat: !tts voice <id_suara>, !tts pitch <nombor|perkataan>, !tts speed <nombor|perkataan>, !tts language <bahasa>, !tts style <teks>. Tambah reset pada mana-mana arahan untuk guna tetapan asal saluran. !tts voices memberi pautan ke senarai suara.",
   "cmd.voices.link": "Anda boleh mendapatkan senarai suara yang tersedia di sini: {docLink}",
   "cmd.commands.link": "Anda boleh mendapatkan senarai penuh arahan di sini: {docLink}",
   "cmd.languages.link": "Anda boleh mendapatkan senarai pilihan rangsangan bahasa yang tersedia di sini: {docLink}",

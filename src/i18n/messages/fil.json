@@ -137,6 +137,7 @@
   "cmd.say.disabled": "Kasalukuyang naka-disable ang TTS.",
   "cmd.preferences.disabled": "Na-disable ng streamer ang personal voice settings para sa channel na ito.",
   "cmd.preferences.link": "I-configure ang iyong TTS settings dito → {url}",
+  "cmd.preferences.altstream": "I-set ang TTS voice mo sa chat: !tts voice <voice_id>, !tts pitch <numero|salita>, !tts speed <numero|salita>, !tts language <wika>, !tts style <teksto>. Idagdag ang reset sa alinman sa mga ito para gamitin ang default ng channel. May link sa listahan ng mga boses ang !tts voices.",
   "cmd.voices.link": "Makikita ang listahan ng mga available na boses dito: {docLink}",
   "cmd.commands.link": "Makikita ang buong listahan ng mga command dito: {docLink}",
   "cmd.languages.link": "Makikita ang listahan ng available na language boost options dito: {docLink}",

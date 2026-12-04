@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS hiện đang bị tắt.",
   "cmd.preferences.disabled": "Streamer đã tắt cài đặt giọng đọc cá nhân cho kênh này.",
   "cmd.preferences.link": "Tùy chỉnh cài đặt TTS của bạn tại đây → {url}",
+  "cmd.preferences.altstream": "Cài đặt giọng TTS trong chat: !tts voice <mã_giọng>, !tts pitch <số|từ>, !tts speed <số|từ>, !tts language <ngôn_ngữ>, !tts style <văn_bản>. Thêm reset vào bất kỳ lệnh nào để dùng mặc định của kênh. !tts voices sẽ dẫn tới danh sách giọng đọc.",
   "cmd.voices.link": "Bạn có thể xem danh sách giọng đọc khả dụng tại đây: {docLink}",
   "cmd.commands.link": "Bạn có thể xem danh sách lệnh đầy đủ tại đây: {docLink}",
   "cmd.languages.link": "Bạn có thể xem danh sách tùy chọn tăng cường ngôn ngữ tại đây: {docLink}",

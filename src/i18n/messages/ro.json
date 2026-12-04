@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS-ul este în prezent dezactivat.",
   "cmd.preferences.disabled": "Streamerul a dezactivat setările vocale personale pentru acest canal.",
   "cmd.preferences.link": "Configurează-ți setările TTS aici → {url}",
+  "cmd.preferences.altstream": "Setează-ți vocea TTS în chat: !tts voice <id_voce>, !tts pitch <număr|cuvânt>, !tts speed <număr|cuvânt>, !tts language <limbă>, !tts style <text>. Adaugă reset la oricare dintre ele pentru a folosi setarea implicită a canalului. !tts voices trimite către lista de voci.",
   "cmd.voices.link": "Poți găsi lista de voci disponibile aici: {docLink}",
   "cmd.commands.link": "Poți găsi lista completă de comenzi aici: {docLink}",
   "cmd.languages.link": "Poți găsi lista de opțiuni pentru optimizarea limbii aici: {docLink}",

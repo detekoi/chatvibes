@@ -137,6 +137,7 @@
   "cmd.say.disabled": "الـ TTS معطّل حاليًا.",
   "cmd.preferences.disabled": "قام الستريمر بتعطيل إعدادات الصوت الشخصية لهذه القناة.",
   "cmd.preferences.link": "اضبط إعدادات الـ TTS الخاصة بك من هنا ← {url}",
+  "cmd.preferences.altstream": "ضبط صوت تحويل النص إلى كلام في الدردشة: !tts voice <معرف_الصوت>، !tts pitch <رقم|كلمة>، !tts speed <رقم|كلمة>، !tts language <اللغة>، !tts style <نص>. يمكن إضافة reset إلى أي منها لاستخدام الإعداد الافتراضي للقناة. يوفّر !tts voices رابط قائمة الأصوات.",
   "cmd.voices.link": "يمكنك العثور على قائمة الأصوات المتاحة هنا: {docLink}",
   "cmd.commands.link": "يمكنك العثور على القائمة الكاملة للأوامر هنا: {docLink}",
   "cmd.languages.link": "يمكنك العثور على قائمة خيارات تحسين اللغات المتاحة هنا: {docLink}",

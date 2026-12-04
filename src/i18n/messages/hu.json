@@ -137,6 +137,7 @@
   "cmd.say.disabled": "A TTS jelenleg ki van kapcsolva.",
   "cmd.preferences.disabled": "A streamer letiltotta az egyéni hangbeállításokat ezen a csatornán.",
   "cmd.preferences.link": "Itt konfigurálhatod a TTS beállításaidat → {url}",
+  "cmd.preferences.altstream": "Állítsd be a TTS hangodat a chatben: !tts voice <hang_azonosító>, !tts pitch <szám|szó>, !tts speed <szám|szó>, !tts language <nyelv>, !tts style <szöveg>. Írj reset szót bármelyikhez a csatorna alapértelmezéséhez. A !tts voices a hanglistára linkel.",
   "cmd.voices.link": "Az elérhető hangok listáját itt találod: {docLink}",
   "cmd.commands.link": "A parancsok teljes listáját itt találod: {docLink}",
   "cmd.languages.link": "Az elérhető nyelvkiemelési opciókat itt találod: {docLink}",

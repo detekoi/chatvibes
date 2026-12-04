@@ -137,6 +137,7 @@
   "cmd.say.disabled": "سرویس TTS در حال حاضر غیرفعال است.",
   "cmd.preferences.disabled": "استریمر تنظیمات صدای شخصی را برای این کانال غیرفعال کرده است.",
   "cmd.preferences.link": "تنظیمات TTS خود را اینجا انجام دهید ← {url}",
+  "cmd.preferences.altstream": "صدای تبدیل متن به گفتار خودت را در چت تنظیم کن: !tts voice <شناسه_صدا>، !tts pitch <عدد|کلمه>، !tts speed <عدد|کلمه>، !tts language <زبان>، !tts style <متن>. برای استفاده از پیش‌فرض کانال، reset را به هر کدام اضافه کن. !tts voices لینک لیست صداها را می‌دهد.",
   "cmd.voices.link": "می‌توانید لیست صداهای موجود را اینجا پیدا کنید: {docLink}",
   "cmd.commands.link": "می‌توانید لیست کامل دستورات را اینجا ببینید: {docLink}",
   "cmd.languages.link": "می‌توانید لیست گزینه‌های تقویت زبان موجود را اینجا مشاهده کنید: {docLink}",

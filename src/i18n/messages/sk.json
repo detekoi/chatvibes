@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS je momentálne vypnuté.",
   "cmd.preferences.disabled": "Streamer na tomto kanáli zakázal osobné nastavenia hlasu.",
   "cmd.preferences.link": "Svoje nastavenia TTS si môžeš upraviť tu → {url}",
+  "cmd.preferences.altstream": "Nastav si svoj TTS hlas v chate: !tts voice <id_hlasu>, !tts pitch <číslo|slovo>, !tts speed <číslo|slovo>, !tts language <jazyk>, !tts style <text>. Pridaj k ktorémukoľvek z nich reset pre predvolené nastavenie kanála. !tts voices odkazuje na zoznam hlasov.",
   "cmd.voices.link": "Zoznam dostupných hlasov nájdeš tu: {docLink}",
   "cmd.commands.link": "Úplný zoznam príkazov nájdeš tu: {docLink}",
   "cmd.languages.link": "Zoznam dostupných možností vylepšenia jazykov nájdeš tu: {docLink}",

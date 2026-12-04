@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS ist derzeit deaktiviert.",
   "cmd.preferences.disabled": "Persönliche Stimmeneinstellungen sind auf diesem Kanal deaktiviert.",
   "cmd.preferences.link": "Konfiguriere deine TTS-Einstellungen hier → {url}",
+  "cmd.preferences.altstream": "Stell deine TTS-Stimme im Chat ein: !tts voice <Stimmen-ID>, !tts pitch <Zahl|Wort>, !tts speed <Zahl|Wort>, !tts language <Sprache>, !tts style <Text>. Hänge bei einem davon reset an, um den Kanalstandard zu nutzen. !tts voices verlinkt zur Stimmenliste.",
   "cmd.voices.link": "Die Liste der verfügbaren Stimmen findest du hier: {docLink}",
   "cmd.commands.link": "Die vollständige Befehlsliste findest du hier: {docLink}",
   "cmd.languages.link": "Die Liste der verfügbaren Sprach-Boost-Optionen findest du hier: {docLink}",

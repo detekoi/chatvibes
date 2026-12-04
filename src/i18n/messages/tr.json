@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS şu anda devre dışı.",
   "cmd.preferences.disabled": "Yayıncı bu kanal için kişisel ses ayarlarını devre dışı bıraktı.",
   "cmd.preferences.link": "TTS ayarlarınızı buradan yapılandırabilirsiniz → {url}",
+  "cmd.preferences.altstream": "Sohbette TTS sesini ayarla: !tts voice <ses_kimliği>, !tts pitch <sayı|kelime>, !tts speed <sayı|kelime>, !tts language <dil>, !tts style <metin>. Kanal varsayılanını kullanmak için herhangi birinin sonuna reset ekle. !tts voices ses listesinin bağlantısını verir.",
   "cmd.voices.link": "Kullanılabilir seslerin listesine buradan ulaşabilirsiniz: {docLink}",
   "cmd.commands.link": "Tüm komutların listesine buradan ulaşabilirsiniz: {docLink}",
   "cmd.languages.link": "Kullanılabilir dil güçlendirme (boost) seçeneklerine buradan ulaşabilirsiniz: {docLink}",

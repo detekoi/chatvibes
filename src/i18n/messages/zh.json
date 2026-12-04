@@ -137,6 +137,7 @@
   "cmd.say.disabled": "TTS 目前已禁用。",
   "cmd.preferences.disabled": "主播已在此频道禁用了个人语音设置。",
   "cmd.preferences.link": "在此配置你的 TTS 设置 → {url}",
+  "cmd.preferences.altstream": "在聊天中设置你的 TTS 语音：!tts voice <语音ID>、!tts pitch <数字|词语>、!tts speed <数字|词语>、!tts language <语言>、!tts style <文本>。在任意指令后加上 reset 即可使用频道默认设置。发送 !tts voices 可获取语音列表链接。",
   "cmd.voices.link": "你可以在此处查看可用语音列表：{docLink}",
   "cmd.commands.link": "你可以在此处查看完整指令列表：{docLink}",
   "cmd.languages.link": "你可以在此处查看可用语言增强选项列表：{docLink}",
