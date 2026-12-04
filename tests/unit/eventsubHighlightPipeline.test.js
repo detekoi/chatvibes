@@ -77,6 +77,7 @@ jest.unstable_mockModule('../../src/components/twitch/handlers/sharedChatHandler
 }));
 
 const { eventSubHandler, handleForwardedNotification } = await import('../../src/components/twitch/eventsub.js');
+const { MAX_WEBHOOK_BODY_BYTES } = await import('../../src/components/web/webhookRoute.js');
 
 // Shape of a channel.chat.message v1 notification, per Twitch's EventSub reference.
 const highlightNotification = () => ({
@@ -183,5 +184,35 @@ test('the same payload as plain chat (message_type "text") stays silent', async 
 test('the same highlight is not spoken in command mode', async () => {
     mockGetTtsState.mockResolvedValue({ engineEnabled: true, mode: 'command', emoteMode: 'read' });
     await deliver(highlightNotification());
+    expect(spoken()).toEqual([]);
+});
+
+test('a wrong-length signature is refused with 403 without throwing', async () => {
+    let status = null;
+    const res = { writeHead: (code) => { status = code; return { end: () => {} }; } };
+    await eventSubHandler({
+        headers: {
+            'twitch-eventsub-message-id': 'hl-bad-len',
+            'twitch-eventsub-message-timestamp': new Date().toISOString(),
+            'twitch-eventsub-message-signature': 'sha256=short',
+            'twitch-eventsub-message-type': 'notification',
+        },
+    }, res, Buffer.from(JSON.stringify(highlightNotification())));
+    expect(status).toBe(403);
+    expect(spoken()).toEqual([]);
+});
+
+test('a body over MAX_WEBHOOK_BODY_BYTES passed directly to eventSubHandler returns 413', async () => {
+    let status = null;
+    const res = { writeHead: (code) => { status = code; return { end: () => {} }; } };
+    await eventSubHandler({
+        headers: {
+            'twitch-eventsub-message-id': 'hl-too-big',
+            'twitch-eventsub-message-timestamp': new Date().toISOString(),
+            'twitch-eventsub-message-signature': 'sha256=' + '0'.repeat(64),
+            'twitch-eventsub-message-type': 'notification',
+        },
+    }, res, Buffer.alloc(MAX_WEBHOOK_BODY_BYTES + 1, 0x61));
+    expect(status).toBe(413);
     expect(spoken()).toEqual([]);
 });

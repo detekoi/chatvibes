@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import logger from '../../lib/logger.js';
 
 import { createApiRouter, applyCors } from './apiRoutes.js';
+import { mountTwitchWebhook } from '../twitch/webhookRoute.js';
 import { mountAltStreamWebhook } from '../altstream/webhookRoute.js';
 import { initializeWebSocketServer, sendAudioToChannel, hasActiveClients, STOP_CURRENT_AUDIO, openClipStream, sendClipMeta, dropClips, getChannelsWithClients } from './webSocket.js';
 
@@ -35,15 +36,8 @@ app.options('/*splat', (req, res) => {
 });
 
 // Twitch EventSub webhook — must be registered BEFORE express.json() so the raw
-// body is preserved for HMAC signature verification.
-app.post('/twitch/event', (req, res) => {
-    const chunks = [];
-    req.on('data', c => chunks.push(c));
-    req.on('end', async () => {
-        const { eventSubHandler } = await import('../twitch/eventsub.js');
-        await eventSubHandler(req, res, Buffer.concat(chunks));
-    });
-});
+// body is preserved for HMAC signature verification (src/components/twitch/webhookRoute.js).
+mountTwitchWebhook(app);
 
 // AltStream events from the Wildcat chat proxy. Also before express.json(): the
 // signature is over the raw body (src/components/altstream/webhookRoute.js).

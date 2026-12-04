@@ -14,6 +14,7 @@ import { runWithTiming, markTiming, snapshotTiming } from '../../lib/ttsTiming.j
 import { isOwnershipEnabled, ownsBroadcaster, getLeaseOwner } from '../../lib/channelOwnership.js';
 import { forwardToInbox } from '../../lib/channelInbox.js';
 import { PLATFORM_ALTSTREAM } from '../../lib/platform.js';
+import { MAX_WEBHOOK_BODY_BYTES } from '../web/webhookRoute.js';
 
 // Import event handlers
 import { handleChatMessage } from './handlers/chatHandler.js';
@@ -120,15 +121,20 @@ function verifySignature(req, rawBody) {
     const timestamp = req.headers['twitch-eventsub-message-timestamp'];
     const signature = req.headers['twitch-eventsub-message-signature'];
 
-    if (!secret || !messageId || !timestamp || !signature) {
+    if (!secret || typeof messageId !== 'string' || !messageId || typeof timestamp !== 'string' || !timestamp || typeof signature !== 'string' || !signature) {
         logger.warn('A required header or secret for signature verification is missing.');
         return false;
     }
 
-    const hmacMessage = messageId + timestamp + rawBody;
-    const hmac = 'sha256=' + crypto.createHmac('sha256', secret).update(hmacMessage).digest('hex');
+    const hmac = 'sha256=' + crypto.createHmac('sha256', secret)
+        .update(messageId)
+        .update(timestamp)
+        .update(rawBody)
+        .digest('hex');
 
-    const isSignatureValid = crypto.timingSafeEqual(Buffer.from(hmac), Buffer.from(signature));
+    const expected = Buffer.from(hmac);
+    const actual = Buffer.from(signature);
+    const isSignatureValid = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 
     if (!isSignatureValid) {
         logger.warn({ messageId }, 'EventSub signature verification failed');
@@ -142,6 +148,11 @@ function verifySignature(req, rawBody) {
  * Handles verification, deduplication, and routes events to specialized handlers
  */
 export async function eventSubHandler(req, res, rawBody) {
+    if (Buffer.byteLength(rawBody || '') > MAX_WEBHOOK_BODY_BYTES) {
+        res.writeHead(413).end();
+        return;
+    }
+
     // 1. Verify signature first
     if (!verifySignature(req, rawBody)) {
         logger.warn('⚠️ Bad EventSub signature');
@@ -149,7 +160,13 @@ export async function eventSubHandler(req, res, rawBody) {
         return;
     }
 
-    const notification = JSON.parse(rawBody);
+    let notification;
+    try {
+        notification = JSON.parse(rawBody);
+    } catch {
+        res.writeHead(400).end();
+        return;
+    }
     const messageType = req.headers['twitch-eventsub-message-type'];
 
     // 2. Handle webhook verification challenge
