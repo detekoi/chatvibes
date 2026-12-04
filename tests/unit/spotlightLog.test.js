@@ -71,7 +71,7 @@ describe('spotlightLog.recordPick', () => {
     });
 
     it('keeps an AltStream pick as altstream and reads an unknown platform as twitch', async () => {
-        await recordPick('as:usr_1', { user: 'Ashe', userId: 'as:9', text: 'hi', reason: 'r', at: 1, platform: 'altstream' });
+        await recordPick('as:usr_1', { user: 'ParfaitFair', userId: 'as:9', text: 'hi', reason: 'r', at: 1, platform: 'altstream' });
         await recordPick('as:usr_1', { user: 'x', text: 'y', reason: 'r', at: 2, platform: 'kick' });
         expect(docIds).toEqual(['ttsSpotlightLog/as:usr_1', 'ttsSpotlightLog/as:usr_1']);
         expect(stored.get('as:usr_1').picks.map(p => [p.userId, p.platform])).toEqual([['as:9', 'altstream'], [null, 'twitch']]);
