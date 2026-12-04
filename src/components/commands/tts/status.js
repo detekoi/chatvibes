@@ -1,4 +1,5 @@
 // src/components/commands/tts/status.js
+import { stripPlatform } from '../../../lib/platform.js';
 import { getTtsState } from '../../tts/ttsState.js';
 import { enqueueMessage } from '../../../lib/chatSender.js';
 
@@ -16,7 +17,7 @@ export default {
 
 
         const statusMsg = context.t('cmd.status', {
-            channel: channelNameNoHash,
+            channel: stripPlatform(channelNameNoHash),
             engine: context.t(ttsState.engineEnabled ? 'cmd.status.enabled' : 'cmd.status.disabled'),
             mode: ttsState.mode,
             pending: cq.queue.length,

@@ -349,7 +349,9 @@ function has(map, key) {
 export function readRedemption(event) {
     const r = isObject(event?.redemption) ? event.redemption : (isObject(event) ? event : {});
     const reward = isObject(r.reward) ? r.reward : {};
-    const user = readPerson(r.user) || readPerson(r.redeemer) || null;
+    // The live chat event names the viewer in `redemption.from` (confirmed 2026-12-03); the
+    // REST list uses `user`. The event also carries the viewer as its top-level `author`.
+    const user = readPerson(r.from) || readPerson(r.user) || readPerson(r.redeemer) || readPerson(event?.author) || null;
     return {
         id: idText(r.id),
         rewardId: idText(r.rewardId) || idText(reward.id),

@@ -450,3 +450,32 @@ export async function getAllManagedChannels({ platform } = {}) {
 }
 
 // OBS token change listener removed: web UI writes obsSocketSecretName directly to ttsChannelConfigs.
+
+/**
+ * Local development only: switch on AltStream channels named in ALTSTREAM_CHANNELS.
+ * Their managedChannels documents stay isActive:false, so the deployed bot ignores them.
+ * Only the named channels are read into the allow-list.
+ * @param {string[]} logins - Bare AltStream logins.
+ * @returns {Promise<string[]>} The in-memory names that were switched on.
+ */
+export async function activateDevAltStreamChannels(logins) {
+    const wanted = new Set((logins || []).map(l => String(l).trim().toLowerCase()).filter(Boolean));
+    if (wanted.size === 0) return [];
+    const snapshot = await _getDb().collection(MANAGED_CHANNELS_COLLECTION)
+        .where('platform', '==', PLATFORM_ALTSTREAM).get();
+    const switchedOn = [];
+    snapshot.forEach(doc => {
+        const data = doc.data() || {};
+        const login = String(data.channelName || '').trim().toLowerCase();
+        if (!wanted.has(login)) return;
+        const name = withPlatform(PLATFORM_ALTSTREAM, login);
+        setChannelActive(name, doc.id, true);
+        switchedOn.push(name);
+    });
+    for (const login of wanted) {
+        if (!switchedOn.includes(withPlatform(PLATFORM_ALTSTREAM, login))) {
+            logger.warn({ login }, '[Dev] AltStream channel has no managedChannels document, skipping');
+        }
+    }
+    return switchedOn;
+}

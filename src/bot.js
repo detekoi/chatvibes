@@ -22,7 +22,7 @@ import { createLeaderElection } from './lib/leaderElection.js';
 import { startChannelLanguageSync, stopChannelLanguageSync } from './lib/channelLanguageSync.js';
 
 // Channel Management
-import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges } from './components/twitch/channelManager.js';
+import { initializeChannelManager, getActiveManagedChannels, syncManagedChannelsWithEventSub, listenForChannelChanges, listenForAllowListChanges, activateDevAltStreamChannels } from './components/twitch/channelManager.js';
 
 // Pub/Sub for cross-instance TTS communication
 import { initializePubSub, subscribeTtsEvents, closePubSub } from './lib/pubsub.js';
@@ -282,6 +282,16 @@ async function main() {
             }
             config.twitch.channels = [...new Set(envChannels)];
             logger.info(`WildcatTTS: Loaded ${config.twitch.channels.length} channels from .env: [${config.twitch.channels.join(', ')}]`);
+
+            // AltStream test channels (ALTSTREAM_CHANNELS). Their events come from the event proxy.
+            const altStreamDevChannels = (process.env.ALTSTREAM_CHANNELS || '')
+                .split(',')
+                .map(ch => ch.trim().toLowerCase())
+                .filter(Boolean);
+            if (altStreamDevChannels.length > 0) {
+                const switchedOn = await activateDevAltStreamChannels(altStreamDevChannels);
+                logger.info({ channels: switchedOn }, 'WildcatTTS (DEV MODE): AltStream test channels switched on');
+            }
         } else {
             logger.info('WildcatTTS: Cloud environment detected or not development. Loading channels from Firestore.');
             try {

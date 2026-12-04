@@ -289,3 +289,13 @@ describe('other rewards', () => {
         expect(dispatchTtsEvent).not.toHaveBeenCalled();
     });
 });
+
+describe('readRedemption with the live event shape', () => {
+    it('reads the viewer from redemption.from', async () => {
+        const { readRedemption } = await import('../../../src/components/altstream/events.js');
+        const live = { id: '2024794336', type: 'redemption', source: 'local', sentAt: 1796349704000, author: { id: '3afbc509-b57a-44d8-98b1-dfa0586bb9a9', displayName: 'ParfaitFair', channelName: 'parfaitfair', roles: { broadcaster: true, isBot: false }, badges: ['broadcaster'] }, redemption: { id: '11422', rewardId: '3506', from: { id: '3afbc509-b57a-44d8-98b1-dfa0586bb9a9', displayName: 'ParfaitFair', channelName: 'parfaitfair' }, rewardName: 'Text-to-speech', cost: 100, pointsName: 'Points', userInput: 'vibe check' } };
+        const r = readRedemption(live);
+        expect(r).toMatchObject({ id: '11422', rewardId: '3506', rewardName: 'Text-to-speech', userInput: 'vibe check', status: 'unfulfilled' });
+        expect(r.user).toMatchObject({ id: '3afbc509-b57a-44d8-98b1-dfa0586bb9a9', name: 'ParfaitFair', login: 'parfaitfair' });
+    });
+});
