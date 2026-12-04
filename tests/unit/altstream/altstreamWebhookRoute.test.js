@@ -20,7 +20,7 @@ describe('POST /altstream/event route', () => {
     beforeEach(async () => {
         handler = jest.fn(async (_req, res) => { res.status(204).end(); });
         const app = express();
-        mountAltStreamWebhook(app, { loadHandler: async () => handler });
+        mountAltStreamWebhook(app, { loadHandler: async () => handler, maxRefused: 3 });
         // A JSON parser after the route, as in server.js: it must not see the body first.
         app.use(express.json());
         await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
@@ -57,5 +57,21 @@ describe('POST /altstream/event route', () => {
         handler.mockRejectedValueOnce(new Error('boom'));
         const res = await fetch(url, { method: 'POST', body: '{}' });
         expect(res.status).toBe(500);
+    });
+
+    it('answers 429 after too many refused requests from one address', async () => {
+        handler.mockImplementation(async (_req, res) => { res.status(401).end(); });
+        for (let i = 0; i < 3; i++) {
+            expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+        }
+        const res = await fetch(url, { method: 'POST', body: '{}' });
+        expect(res.status).toBe(429);
+        expect(handler).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not count accepted deliveries against the limit', async () => {
+        for (let i = 0; i < 6; i++) {
+            expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(204);
+        }
     });
 });
