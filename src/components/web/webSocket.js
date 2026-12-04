@@ -15,7 +15,7 @@ import { enqueueMessage } from '../../lib/chatSender.js';
 // State
 // ---------------------------------------------------------------------------
 
-// channelName (lowercase) -> Set of WebSocket clients
+// channelName (lowercase; "as:<login>" for an AltStream channel) -> Set of WebSocket clients
 const channelClients = new Map();
 
 // Sentinel accepted by sendAudioToChannel in place of an audio payload.

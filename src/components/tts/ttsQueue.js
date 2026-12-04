@@ -19,6 +19,7 @@ import { cleanCardParts } from './cardParts.js';
 import { resolveToChannelName, getChannelIdFromName, getChannelNameFromId } from '../../lib/allowList.js';
 import { snapshotTiming, currentTiming, elapsed } from '../../lib/ttsTiming.js';
 import { isGloballyOptedOut } from '../../lib/globalOptOut.js';
+import { PLATFORM_TWITCH, PLATFORM_ALTSTREAM, platformOf, normalizePlatform, viewerKey, withPlatform } from '../../lib/platform.js';
 import { resolveVoice } from './voiceResolver.js';
 import { buildStyle } from './styleBuilder.js';
 import { localeFromLanguageBoost, getTranslator, resolveChannelLocale } from '../../i18n/index.js';
@@ -54,7 +55,7 @@ const REMOVAL_MEMORY_MS = 2 * 60 * 1000;
 // after it. A viewer cannot post during a timeout, so only a message right after a
 // 1-second purge is lost.
 const REMOVAL_GRACE_MS = 5000;
-const removedMessageIds = new Map(); // message ID -> expiresAt
+const removedMessageIds = new Map(); // "<platform>:<message ID>" -> expiresAt
 const channelRemovals = new Map(); // channel name -> [{ userId?, all?, atMs, expiresAt }]
 
 /**
@@ -130,24 +131,33 @@ export async function enqueue(channelName, eventData, sharedSessionInfo = null) 
         return;
     }
 
+    // The viewer's platform: the item says so (YouTube always does), or else it is
+    // the channel's own platform. An item without a platform on an AltStream
+    // channel is therefore an AltStream viewer, never a Twitch one with the same ID.
+    const viewerPlatform = eventData.platform || platformOf(channelName);
     // Preferences are keyed by account ID; an event without one (anonymous gift,
-    // system announcement) gets channel defaults.
-    const userId = eventData.userId;
+    // system announcement) gets channel defaults. An AltStream ID is held as
+    // "as:<id>" from here on, so a removal and `!tts stop` match it in that form.
+    const userId = viewerPlatform === PLATFORM_ALTSTREAM
+        ? withPlatform(PLATFORM_ALTSTREAM, eventData.userId)
+        : eventData.userId;
     // Check if viewer preferences are allowed (defaults to true if not set)
     const allowViewerPrefs = ttsStatus && ttsStatus.allowViewerPreferences !== false;
-    // Viewer preferences and the global opt-out are keyed by Twitch user ID, and
-    // only Twitch chat commands and the dashboard write them. A YouTube channel ID
-    // never has a document, so a YouTube item reads neither. For a Twitch viewer
-    // the opt-out is read whatever allowViewerPreferences says: it is the
-    // viewer's consent, not a preference, and a channel cannot turn it off. The
-    // channel reads come from the cached config, so the only Firestore round trip
-    // here is the viewer document, which the 60-second cache in ttsState.js
-    // usually already holds.
-    const isTwitchViewer = Boolean(userId) && eventData.platform !== 'youtube';
+    // Viewer preferences and the global opt-out live on the viewer's own record:
+    // ttsUserPreferences/<Twitch user ID>, or ttsUserPreferences/as:<id> for an
+    // AltStream viewer (platform.viewerKey), so the two never share a document.
+    // Chat commands and the dashboard write them. A YouTube viewer has no record,
+    // so a YouTube item reads neither. For a viewer with a record the opt-out is
+    // read whatever allowViewerPreferences says: it is the viewer's consent, not a
+    // preference, and a channel cannot turn it off. The channel reads come from
+    // the cached config, so the only Firestore round trip here is the viewer
+    // document, which the 60-second cache in ttsState.js usually already holds.
+    const viewerRecordId = userId ? viewerKey(viewerPlatform, userId) : null;
+    const hasViewerRecord = Boolean(viewerRecordId);
     const [channelConfig, viewerGlobalPrefs, channelUserPrefs] = await Promise.all([
         getChannelTtsConfig(channelName),
-        isTwitchViewer ? getGlobalUserPreferences(userId) : {},
-        isTwitchViewer && allowViewerPrefs ? getChannelUserPreferences(channelName, userId) : {},
+        hasViewerRecord ? getGlobalUserPreferences(viewerRecordId) : {},
+        hasViewerRecord && allowViewerPrefs ? getChannelUserPreferences(channelName, viewerRecordId) : {},
     ]);
     const globalUserPrefs = allowViewerPrefs ? viewerGlobalPrefs : {};
 
@@ -156,7 +166,7 @@ export async function enqueue(channelName, eventData, sharedSessionInfo = null) 
     // that pass the handler guards and an instance whose cache is older. A
     // failed read returns {} and the viewer is read; the error is not cached, so
     // the next message retries.
-    const optedOut = isTwitchViewer && isGloballyOptedOut(viewerGlobalPrefs);
+    const optedOut = hasViewerRecord && isGloballyOptedOut(viewerGlobalPrefs);
     if (optedOut && !SPOKEN_WHEN_OPTED_OUT.has(type)) {
         logger.debug({ channelName, user, userId, type }, 'Viewer opted out of TTS in every channel - dropping their speech');
         return;
@@ -247,7 +257,9 @@ export async function enqueue(channelName, eventData, sharedSessionInfo = null) 
         ...(display ? { display } : {}),
         // The chat message the clip was made from. removeChatClips looks clips up by it.
         ...(eventData.messageId ? { messageId: String(eventData.messageId), chatAtMs } : {}),
-        ...(eventData.platform ? { platform: eventData.platform } : {}),
+        // Twitch items without a platform stay without one; any other platform
+        // is written, so a removal can tell the platforms apart.
+        ...(eventData.platform || viewerPlatform !== PLATFORM_TWITCH ? { platform: viewerPlatform } : {}),
     });
     logger.debug(`[${channelName}] Enqueued TTS for ${user || 'event'}: "${finalText.substring(0, 20)}..." Queue size: ${cq.queue.length}`);
     processQueue(channelName);
@@ -788,24 +800,40 @@ function rememberSentClip(cq, event, clipId, targets) {
 }
 
 /**
- * @typedef {object} ChatRemoval What a moderator removed from Twitch chat.
+ * @typedef {object} ChatRemoval What a moderator removed from chat.
  * @property {string} [messageId] One message (channel.chat.message_delete).
  * @property {string} [userId] Every earlier message of one viewer: a timeout or a ban
- *   (channel.chat.clear_user_messages).
+ *   (channel.chat.clear_user_messages). On AltStream, "as:<id>".
+ * @property {boolean} [all] Every earlier message in the channel: the chat was
+ *   cleared (an AltStream `clear` event).
+ * @property {string} [platform] The platform of the chat; absent means Twitch.
  * @property {number} atMs When the removal reached the bot.
  */
 
+/** The platform of a removal or of a clip. An item without one is Twitch chat. */
+function chatPlatformOf(item) {
+    return normalizePlatform(item?.platform);
+}
+
+/** The key of a removed message: message IDs are unique only within a platform. */
+function removedMessageKey(platform, messageId) {
+    return `${platform}:${messageId}`;
+}
+
 /**
- * True when the removal covers the clip. Only a clip made from a Twitch chat
- * message can match: an announcement, a reward and a YouTube message have no
- * Twitch chat message to remove. A timeout covers the messages that reached the
- * bot before it, and for REMOVAL_GRACE_MS after it, so that a viewer whose timeout
- * ended is read again.
+ * True when the removal covers the clip. Only a clip made from a chat message of
+ * the removal's own platform can match: an announcement and a reward have no chat
+ * message to remove, and a removal on one platform says nothing about a message
+ * on another (YouTube sends none). A timeout, or a cleared chat, covers the messages
+ * that reached the bot before it, and for REMOVAL_GRACE_MS after it, so that a viewer
+ * whose timeout ended is read again.
  */
 function removalCovers(removal, clip) {
-    if (!clip?.messageId || clip.platform === 'youtube') return false;
+    if (!clip?.messageId) return false;
+    if (chatPlatformOf(clip) !== chatPlatformOf(removal)) return false;
     if (removal.messageId) return clip.messageId === String(removal.messageId);
     if (clip.chatAtMs != null && clip.chatAtMs > removal.atMs + REMOVAL_GRACE_MS) return false;
+    if (removal.all === true) return true;
     return removal.userId != null && clip.userId != null && String(clip.userId) === String(removal.userId);
 }
 
@@ -824,7 +852,7 @@ function pruneRemovals(now) {
 function isRemovedChat(channelName, item) {
     const now = Date.now();
     pruneRemovals(now);
-    if (removedMessageIds.has(String(item.messageId))) return item.platform !== 'youtube';
+    if (removedMessageIds.has(removedMessageKey(chatPlatformOf(item), item.messageId))) return true;
     const list = channelRemovals.get(resolveToChannelName(channelName)) || [];
     return list.some(removal => removalCovers(removal, item));
 }
@@ -855,7 +883,7 @@ export function removeChatClips(channelName, removal) {
     const entry = { ...removal, atMs, expiresAt: now + REMOVAL_MEMORY_MS };
     pruneRemovals(now);
     if (removal.messageId) {
-        removedMessageIds.set(String(removal.messageId), entry.expiresAt);
+        removedMessageIds.set(removedMessageKey(chatPlatformOf(removal), removal.messageId), entry.expiresAt);
     } else {
         channelRemovals.set(name, [...(channelRemovals.get(name) || []), entry]);
     }

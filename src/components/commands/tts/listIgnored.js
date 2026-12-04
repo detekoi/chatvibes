@@ -1,7 +1,8 @@
 // src/components/commands/tts/listIgnored.js
 import { getTtsState } from '../../tts/ttsState.js';
 import { enqueueMessage } from '../../../lib/chatSender.js';
-import { listIgnoredAccounts, PLATFORM_YOUTUBE } from '../../../lib/ignoreList.js';
+import { listIgnoredAccounts } from '../../../lib/ignoreList.js';
+import { platformOf, platformDisplayName } from '../../../lib/platform.js';
 import logger from '../../../lib/logger.js';
 
 export default {
@@ -16,10 +17,14 @@ export default {
         try {
             const ttsConfig = await getTtsState(channelNameNoHash);
             // Entries are keyed by account ID; the stored label is what viewers
-            // recognise, so that is what gets printed. A YouTube entry is marked
-            // because the same display name can exist on both platforms.
+            // recognise, so that is what gets printed. An entry of another
+            // platform than the channel's own (YouTube on a Twitch channel) is
+            // marked, because the same display name can exist on both.
+            const channelPlatform = platformOf(channelNameNoHash);
             const labels = listIgnoredAccounts(ttsConfig).map(entry =>
-                entry.platform === PLATFORM_YOUTUBE ? `${entry.label} (YouTube)` : entry.label);
+                entry.platform && entry.platform !== channelPlatform
+                    ? `${entry.label} (${platformDisplayName(entry.platform)})`
+                    : entry.label);
 
             if (labels.length === 0) {
                 enqueueMessage(channel, context.t('cmd.ignore.listEmpty'), { replyToId });

@@ -10,6 +10,7 @@ import { initializeHelixClient } from '../src/components/twitch/helixClient.js';
 import { initializeChannelManager } from '../src/components/twitch/channelManager.js';
 import config from '../src/config/index.js';
 import logger from '../src/lib/logger.js';
+import { PLATFORM_TWITCH } from '../src/lib/platform.js';
 
 const REQUIRED_SUBSCRIPTION_TYPES = [
     'channel.chat.message',           // CRITICAL for receiving chat
@@ -66,7 +67,7 @@ async function verifyChannelSubscriptions() {
         await initializeChannelManager();
 
         // Get all active channels
-        const activeChannels = await getActiveManagedChannels();
+        const activeChannels = await getActiveManagedChannels({ platform: PLATFORM_TWITCH });
         console.log(`\n=== Verifying EventSub Subscriptions for ${activeChannels.length} Active Channels ===\n`);
 
         // Get all current subscriptions

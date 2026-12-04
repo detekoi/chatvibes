@@ -3,6 +3,13 @@ import { Firestore } from '@google-cloud/firestore';
 import logger from '../../lib/logger.js';
 
 import { updateAllowedChannels, addAllowedChannel, setChannelActive, removeAllowedChannel } from '../../lib/allowList.js';
+import {
+    PLATFORM_TWITCH,
+    PLATFORM_ALTSTREAM,
+    platformOf,
+    withPlatform,
+    isChannelDocKey,
+} from '../../lib/platform.js';
 
 // --- Firestore Client Initialization ---
 let db = null; // Firestore database instance
@@ -13,6 +20,46 @@ const MANAGED_CHANNELS_COLLECTION = 'managedChannels';
 // Login names that were active as of the most recent full Firestore fetch, i.e.
 // the set EventSub was subscribed for at startup. Null until the first fetch.
 let lastFetchedActiveNames = null;
+
+/**
+ * How a managedChannels document names its channel in memory.
+ *
+ * A document without `platform` is a Twitch channel, exactly as before: its name
+ * is the bare login and its key the `twitchUserId` field. An AltStream document
+ * (`platform: 'altstream'`, keyed "as:<id>", with `platformUserId`) is named
+ * "as:<login>" and keyed "as:<id>", so it never meets a Twitch channel of the same
+ * name in the allow-list or anywhere downstream. `channelName` on the document is
+ * the bare login on both platforms.
+ *
+ * Returns null for a document that names no channel, or one on a platform this bot
+ * cannot run in: guessing Twitch there would hand its settings to the Twitch
+ * channel of the same name.
+ *
+ * @param {string} docId
+ * @param {object} data
+ * @returns {{platform: string, name: string, key: string|null}|null}
+ *   key: the channel's document key, or null when the document does not carry it
+ *   (a legacy Twitch document without twitchUserId).
+ */
+export function managedChannelIdentity(docId, data) {
+    if (!data || typeof data.channelName !== 'string') return null;
+    const platform = data.platform === undefined || data.platform === null
+        ? platformOf(docId)
+        : data.platform;
+    const login = data.channelName.toLowerCase();
+
+    if (platform === PLATFORM_TWITCH) {
+        if (platformOf(login) !== PLATFORM_TWITCH) return null;
+        return { platform, name: login, key: data.twitchUserId || null };
+    }
+    if (platform === PLATFORM_ALTSTREAM) {
+        const name = withPlatform(PLATFORM_ALTSTREAM, login);
+        const fromField = data.platformUserId ? withPlatform(PLATFORM_ALTSTREAM, String(data.platformUserId)) : null;
+        const fromDocId = platformOf(docId) === PLATFORM_ALTSTREAM && isChannelDocKey(docId) ? docId : null;
+        return name ? { platform, name, key: fromField || fromDocId } : null;
+    }
+    return null;
+}
 
 /**
  * Custom error class for channel management operations.
@@ -87,9 +134,13 @@ function _getDb() {
  * still belongs on the allow-list. Only the returned list — the channels the
  * bot actually runs in — is narrowed to the active ones.
  *
- * @returns {Promise<string[]>} Array of active channel names.
+ * @param {{platform?: string}} [opts] - platform: return only the channels of
+ *   this platform (a PLATFORM_* constant). The allow-list is refreshed with every
+ *   platform either way.
+ * @returns {Promise<string[]>} Array of active in-memory channel names ("foo",
+ *   or "as:foo" for AltStream).
  */
-export async function getActiveManagedChannels() {
+export async function getActiveManagedChannels({ platform } = {}) {
     const db = _getDb();
     logger.info("[ChannelManager] Fetching managed channels from Firestore...");
 
@@ -99,12 +150,16 @@ export async function getActiveManagedChannels() {
         const channels = [];
         snapshot.forEach(doc => {
             const data = doc.data();
-            if (data && typeof data.channelName === 'string') {
+            const identity = managedChannelIdentity(doc.id, data);
+            if (identity) {
                 channels.push({
-                    name: data.channelName.toLowerCase(),
-                    twitchUserId: data.twitchUserId || null,
-                    isActive: !!data.isActive
+                    name: identity.name,
+                    twitchUserId: identity.key,
+                    isActive: !!data.isActive,
+                    platform: identity.platform,
                 });
+            } else if (data && typeof data.channelName === 'string') {
+                logger.warn({ docId: doc.id, platform: data.platform }, `[ChannelManager] Document in managedChannels is on a platform this bot does not run on. Skipping.`);
             } else {
                 logger.warn({ docId: doc.id }, `[ChannelManager] Document in managedChannels missing valid 'channelName'. Skipping.`);
             }
@@ -113,14 +168,17 @@ export async function getActiveManagedChannels() {
         // Populate the allow-list cache from Firestore (the single source of truth)
         updateAllowedChannels(channels);
 
-        const channelNames = channels.filter(ch => ch.isActive).map(ch => ch.name);
+        const activeNames = channels.filter(ch => ch.isActive).map(ch => ch.name);
+        const channelNames = platform
+            ? channels.filter(ch => ch.isActive && ch.platform === platform).map(ch => ch.name)
+            : activeNames;
 
         // Baseline for the listener's initial snapshot: these are the channels
         // startup subscribes to, so anything that differs by the time the
         // listener attaches was changed in between and still needs syncing.
-        lastFetchedActiveNames = new Set(channelNames);
+        lastFetchedActiveNames = new Set(activeNames);
 
-        logger.info(`[ChannelManager] Successfully fetched ${channelNames.length} active managed channels (${channels.length} approved).`);
+        logger.info(`[ChannelManager] Successfully fetched ${activeNames.length} active managed channels (${channels.length} approved).`);
         logger.debug(`[ChannelManager] Active channels: ${channelNames.join(', ')}`);
 
         return channelNames;
@@ -174,18 +232,24 @@ function changesMissedDuringStartup(changes) {
         .map(change => ({ ...change, type: 'modified' }));
 }
 
-/** The managedChannels changes in a snapshot, as plain records. */
+/**
+ * The managedChannels changes in a snapshot, as plain records. channelName is
+ * the in-memory name and twitchUserId the document key ("as:" forms for
+ * AltStream; see managedChannelIdentity).
+ */
 function readChanges(snapshot) {
     const changes = [];
     snapshot.docChanges().forEach(change => {
         const channelData = change.doc.data();
-        if (channelData && typeof channelData.channelName === 'string') {
+        const identity = managedChannelIdentity(change.doc.id, channelData);
+        if (identity) {
             changes.push({
                 type: change.type,
-                channelName: channelData.channelName,
+                channelName: identity.name,
                 isActive: !!channelData.isActive,
-                twitchUserId: channelData.twitchUserId,
-                docId: change.doc.id
+                twitchUserId: identity.platform === PLATFORM_TWITCH ? channelData.twitchUserId : identity.key,
+                docId: change.doc.id,
+                platform: identity.platform,
             });
         }
     });
@@ -213,7 +277,10 @@ function applyAllowListChanges(changes, isInitialSnapshot) {
             }
         } else if (change.type === 'removed') {
             // A doc keyed by ID but missing the field is still that ID's doc.
-            const removedId = change.twitchUserId || (/^\d+$/.test(change.docId) ? change.docId : null);
+            // The key must be of the document's own platform: a Twitch document
+            // keyed "as:…" (or the reverse) names no channel by its ID.
+            const docIdIsKey = isChannelDocKey(change.docId) && platformOf(change.docId) === change.platform;
+            const removedId = change.twitchUserId || (docIdIsKey ? change.docId : null);
             removeAllowedChannel(change.channelName, removedId);
         } else {
             setChannelActive(change.channelName, change.twitchUserId, change.isActive);
@@ -243,9 +310,13 @@ export function listenForAllowListChanges() {
 
 /**
  * Sets up a listener for changes to the managedChannels collection.
+ * @param {object} [options]
+ * @param {(changes: Array<object>, opts: {initial: boolean}) => Promise<void>} [options.onAltStreamChanges]
+ *   Called with the AltStream channels' changes, the first snapshot's included
+ *   (initial: true), for what EventSub is to Twitch: the chat proxy subscriptions.
  * @returns {Function} Unsubscribe function to stop listening for changes
  */
-export function listenForChannelChanges() {
+export function listenForChannelChanges({ onAltStreamChanges } = {}) {
     const db = _getDb();
     let isInitialSnapshot = true;
 
@@ -254,9 +325,18 @@ export function listenForChannelChanges() {
     const unsubscribe = db.collection(MANAGED_CHANNELS_COLLECTION)
         .onSnapshot(async snapshot => {
             const changes = readChanges(snapshot);
+            const initial = isInitialSnapshot;
 
             // Update the caches in real-time.
             applyAllowListChanges(changes, isInitialSnapshot);
+
+            const altStreamChanges = changes.filter(change => change.platform === PLATFORM_ALTSTREAM);
+            if (onAltStreamChanges && altStreamChanges.length > 0) {
+                // Not awaited: the proxy must not hold up the Twitch work below.
+                Promise.resolve()
+                    .then(() => onAltStreamChanges(altStreamChanges, { initial }))
+                    .catch(error => logger.warn({ err: error }, "[ChannelManager] AltStream channel sync failed"));
+            }
             let changesToSync = changes;
             if (isInitialSnapshot) {
                 isInitialSnapshot = false;
@@ -271,6 +351,10 @@ export function listenForChannelChanges() {
                     `${changesToSync.length} changed since the startup sync`
                 );
             }
+
+            // EventSub and Helix know only Twitch channels. Every platform is on
+            // the allow-list above; only Twitch channels are (un)subscribed here.
+            changesToSync = changesToSync.filter(change => change.platform === PLATFORM_TWITCH);
 
             if (changesToSync.length > 0) {
                 logger.info(`[ChannelManager] Detected ${changesToSync.length} channel management changes.`);
@@ -332,9 +416,11 @@ export function listenForChannelChanges() {
 
 /**
  * Gets a list of all channels (both active and inactive) from the managedChannels collection.
- * @returns {Promise<Array<{channelName: string, isActive: boolean, displayName: string}>>}
+ * @param {{platform?: string}} [opts] - platform: only the channels of this platform.
+ * @returns {Promise<Array<{channelName: string, platform: string, isActive: boolean, displayName: string}>>}
+ *   channelName is the in-memory name ("as:foo" for AltStream).
  */
-export async function getAllManagedChannels() {
+export async function getAllManagedChannels({ platform } = {}) {
     const db = _getDb();
 
     try {
@@ -343,8 +429,11 @@ export async function getAllManagedChannels() {
         const channels = [];
         snapshot.forEach(doc => {
             const data = doc.data();
+            const identity = managedChannelIdentity(doc.id, data);
+            if (!identity || (platform && identity.platform !== platform)) return;
             channels.push({
-                channelName: data.channelName.toLowerCase(),
+                channelName: identity.name,
+                platform: identity.platform,
                 isActive: !!data.isActive,
                 displayName: data.displayName || data.channelName,
                 addedAt: data.addedAt ? data.addedAt.toDate() : null,

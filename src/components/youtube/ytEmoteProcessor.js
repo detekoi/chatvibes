@@ -18,8 +18,12 @@ import { isGeminiAvailable, describeEmoteFromUrl } from '../../lib/emotes/index.
  * @param {string} channelEmoteMode - Channel-level default (used as describe fallback).
  * @returns {Promise<string>} Processed text with emotes handled per mode.
  * @param {string} [locale] - BCP-47 tag for the descriptions and their wrapper wording.
+ * @param {object} [options]
+ * @param {string} [options.platform='youtube'] - The platform the describer is told the emote is from.
+ * @param {string} [options.cacheKeyPrefix='yt-'] - Prefix of the description cache key. AltStream
+ *     reuses this processor for its emotes and stickers, which are image URLs too.
  */
-export async function processYouTubeEmotes(text, emoteFragments, emoteMode, channelEmoteMode, locale = DEFAULT_LOCALE) {
+export async function processYouTubeEmotes(text, emoteFragments, emoteMode, channelEmoteMode, locale = DEFAULT_LOCALE, { platform = 'youtube', cacheKeyPrefix = 'yt-' } = {}) {
     // No custom emote fragments — return text as-is (unicode emoji handled separately)
     if (!emoteFragments || emoteFragments.length === 0) {
         return text;
@@ -36,7 +40,7 @@ export async function processYouTubeEmotes(text, emoteFragments, emoteMode, chan
     // emoteMode === 'describe'
     if (isGeminiAvailable()) {
         try {
-            const described = await describeEmoteFragments(emoteFragments, locale);
+            const described = await describeEmoteFragments(emoteFragments, locale, platform, cacheKeyPrefix);
             if (described) return described;
         } catch (error) {
             logger.debug({ err: error }, 'YouTube emote description failed, falling back');
@@ -91,7 +95,7 @@ function skipEmoteFragments(fragments) {
  * @returns {Promise<string | null>}
  * @param {string} [locale] - BCP-47 tag for the descriptions and their wrapper wording.
  */
-async function describeEmoteFragments(fragments, locale = DEFAULT_LOCALE) {
+async function describeEmoteFragments(fragments, locale = DEFAULT_LOCALE, platform = 'youtube', cacheKeyPrefix = 'yt-') {
     const t = getTranslator(locale);
 
     // Collect unique emotes
@@ -123,9 +127,9 @@ async function describeEmoteFragments(fragments, locale = DEFAULT_LOCALE) {
     const describePromises = [];
 
     for (const [imageUrl, { label }] of uniqueEmotes) {
-        const cacheKey = urlToCacheKey(imageUrl);
+        const cacheKey = urlToCacheKey(imageUrl, cacheKeyPrefix);
         describePromises.push(
-            describeEmoteFromUrl(imageUrl, cacheKey, label, 'youtube', locale)
+            describeEmoteFromUrl(imageUrl, cacheKey, label, platform, locale)
                 .then(desc => {
                     if (desc) descriptionMap.set(imageUrl, desc);
                 })
@@ -174,7 +178,7 @@ async function describeEmoteFragments(fragments, locale = DEFAULT_LOCALE) {
  * @param {string} url
  * @returns {string}
  */
-function urlToCacheKey(url) {
+function urlToCacheKey(url, prefix = 'yt-') {
     const hash = createHash('sha256').update(url).digest('hex').substring(0, 16);
-    return `yt-${hash}`;
+    return `${prefix}${hash}`;
 }

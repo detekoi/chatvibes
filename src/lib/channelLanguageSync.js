@@ -22,6 +22,7 @@
 
 import logger from './logger.js';
 import { getActiveChannels } from './allowList.js';
+import { PLATFORM_TWITCH, platformOf } from './platform.js';
 import { getChannelInformation } from '../components/twitch/helixClient.js';
 import { getStoredLanguageBoost, setChannelDefaultLanguage } from '../components/tts/ttsState.js';
 import { languageBoostFromTwitch, isAutoLanguageBoost } from '../i18n/index.js';
@@ -40,7 +41,9 @@ let syncTimer = null;
  * @returns {Promise<{checked: number, updated: number, skipped: number}>}
  */
 export async function syncChannelLanguages() {
-    const channels = getActiveChannels();
+    // Helix knows only Twitch channels. An AltStream channel ("as:" key) has no
+    // Twitch language to copy, and its ID must never reach a Helix request.
+    const channels = getActiveChannels().filter(c => platformOf(c.broadcasterId) === PLATFORM_TWITCH);
     if (channels.length === 0) {
         logger.debug('Channel language sync: no active channels with a broadcaster ID');
         return { checked: 0, updated: 0, skipped: 0 };

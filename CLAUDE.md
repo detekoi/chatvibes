@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-WildcatTTS: a Twitch (and YouTube) text-to-speech bot. It receives chat over EventSub webhooks,
+WildcatTTS: a Twitch and AltStream (and YouTube) text-to-speech bot. It receives chat over EventSub webhooks (AltStream: signed proxy webhooks),
 synthesises speech (Gemini TTS, streamed as raw PCM) and pushes the audio over a WebSocket
 to a browser player, usually an OBS browser source. Configuration lives in Firestore and is
 edited from chat (`!tts …`) or the web dashboard (`../chatvibes-web-ui`).
@@ -31,6 +31,8 @@ npm run translate         # regenerate i18n catalogs; by hand, never in CI
 6. Chat replies go through `src/lib/chatSender.js`, which honors `botRespondsInChat`.
 
 YouTube chat arrives from `yt-chat-proxy` via `src/components/youtube/ytChatClient.js`.
+AltStream chat and events arrive from the same proxy as signed webhooks on `POST /altstream/event`
+(`src/components/altstream/webhook.js`). Chat goes to `altstream/chatHandler.js`, the rest to `altstream/events.js`.
 
 ## Key files
 
@@ -59,11 +61,13 @@ YouTube chat arrives from `yt-chat-proxy` via `src/components/youtube/ytChatClie
 | `botRespondsInChat` | `true` | `false` = listen only, configure from the dashboard |
 | `readCheerMessages`, `bitsMinimumAmount` | `true`, 1 | Cheers skip `ttsPermissionLevel`; forced on in `bits_points_only` |
 | `readCommandMessages` | `true` | `all` mode only: read other bots' `!commands`. Never affects `!tts` or cheers |
+| `altstreamTtsRewardId` | unset | AltStream channels only: the ID of the TTS reward. The streamer makes it on AltStream and picks it in the dashboard. The Twitch reward fields do not apply there |
+| `readBotMessages` | unset | AltStream chat only: read the messages of other bots. Only `true` turns it on. The bot never reads its own messages |
 | `spotlightGuidance` | unset | Free text for the router (the model that picks the messages), at most `SPOTLIGHT.GUIDANCE_MAX` (300) characters. A preference only. An empty string clears it |
 | `spotlightCard` | `false` | Shows a card in the browser source while a pick plays. Dashboard only |
 | `speakRedemptionEvents`, `mutedRewardIds` | — | Exclusion map keyed by reward ID; title is display only |
 | `announceUnfulfilledRedemptions` | `true` | Read as `!== false`. In this mode every `.update` is suppressed |
-| `ignoredUserIds` | — | Map of `"<platform>:<accountId>"` to a provenance record |
+| `ignoredUserIds` | — | Map of `"<platform>:<accountId>"` (`twitch`, `youtube`, or `altstream`) to a provenance record |
 | `languageBoost` | `auto` | A language hint for the speech model, **not** a locale |
 | `announcementLocale` | unset | Overrides the locale derived from `languageBoost` |
 | `pronunciations` | — | Channel overrides; an empty value disables the built-in |
@@ -95,9 +99,13 @@ preferences. Details: `docs/channel-config.md`.
   names stay silent (`commands/tts/subcommandNames.js`, kept separate to avoid an import cycle).
   YouTube role checks use badges only, never the display name.
 - A cheer starting with `!tts` goes to the cheer branch, not `say.js`.
+- `decideChatSpeech` in `src/lib/chatMode.js` decides what the mode does with a chat message, for all
+  three platforms. Change a mode rule there, not in a platform handler.
 - A deleted message, a timeout or a ban removes the clips made from chat messages, also from the
   player's own queue (`dropClip`). Chat speech must carry `messageId` and `chatAtMs` to enqueue,
   or it cannot be removed. A removal covers messages up to 5 s after it, because a ban can arrive first.
+  A removal matches only clips of its own platform. AltStream sends `delete` and `clear`. A `clear` that
+  names no viewer removes all chat.
 
 **Text rewriting** — `docs/pronunciation-and-profanity.md`
 - The profanity filter runs in `ttsQueue.enqueue`, not `formatTtsText`: the viewer's language is
@@ -129,6 +137,7 @@ preferences. Details: `docs/channel-config.md`.
 **Ignore list** — `docs/ignore-list.md`
 - Keys are immutable account IDs; the label is display only. Build values with
   `buildIgnoreEntry` — all four fields on every write, because `merge: true` deep-merges.
+- The key is `twitch:<id>`, `youtube:<id>`, or `altstream:<id>`, never `altstream:as:<id>`.
 - `source` decides who may lift an entry. A legacy string or unknown `source` reads as `moderator`.
 - The format is mirrored by hand in `chatvibes-web-ui` (`functions/src/services/ignoreEntries.ts`,
   `public/js/common/ignoreEntries.ts`). Change all three together. The same applies to
@@ -142,16 +151,41 @@ preferences. Details: `docs/channel-config.md`.
 - Title resolution is deterministic first; the model may only narrow within the candidates shown.
 - Reward lookups need the broadcaster's token, so `customRewards.js` bypasses `helixClient.js`.
 - The mute guard sits before the pending-approval stash in `handleRedemptionAnnouncement`.
+- On AltStream, the reward is the one in `altstreamTtsRewardId` (`altstream/ttsReward.js`). The bot refunds a
+  refused redemption. If `channelPoints.skipQueue` is not `false`, it fulfills a clean redemption before the
+  message plays, and a failed fulfill does not stop the message. Otherwise the redemption waits for the streamer.
 - The bot settles each TTS reward redemption (`redemptionStatus.js`). Refuse or approve it on the
   unfulfilled `.add`, because Twitch refunds only an `UNFULFILLED` redemption. A moderator mute
   refunds and is never read.
 
 **Keys** — `docs/channel-config.md`
-- Every channel- or viewer-scoped record is keyed by the immutable account ID, never the login:
+- Every channel- or viewer-scoped record is keyed by the immutable account ID, never the login. A Twitch ID
+  is bare. An AltStream ID is `as:<id>`. Build a viewer key with `viewerKey(platform, id)`:
   `ttsChannelConfigs/<broadcasterId>` (and its `userPreferences.<userId>`),
   `ttsUserPreferences/<userId>`, `ttsQueuePersistence/<broadcasterId>`. Logins are display labels.
 - A login the allow-list cannot map to an ID resolves to nothing, not to itself: reads get
   defaults uncached, writes return false. No viewer ID, no viewer preferences.
+
+**Platforms**: `docs/channel-config.md`
+- The platforms are `twitch`, `altstream`, and `youtube`. YouTube is not a channel platform: its chat belongs
+  to a Twitch channel. Helpers are in `src/lib/platform.js`. Twitch values stay bare. AltStream values use the
+  prefix `as:`: channel document key `as:<id>`, channel name in memory `as:<login>`, viewer ID `as:<id>`. A
+  `managedChannels` document carries `platform` and `platformUserId`, and `channelName` stays the bare login.
+- Use `platformOf`, `withPlatform`, `stripPlatform`, `viewerKey`, and `channelSupports` (a capability map).
+  Do not assume that an ID is numeric. `getActiveManagedChannels()` and `getActiveChannels()` return every
+  platform, so a loop that calls Twitch must pass `{ platform: PLATFORM_TWITCH }`.
+- Every AltStream API call goes through `src/components/altstream/altstreamClient.js`. The bot token of a
+  channel is in `users/{as:<id>}/private/altstream`. Never log it. `chatSender.js` keeps one queue for each platform.
+- The webhook route checks the signature. The event `id` is opaque, and each `id` is claimed once, in memory and
+  then in Firestore. Unknown event types are ignored. An event for a channel that another instance owns goes
+  through `channelInbox.js`.
+- `altstream/subscriptionSync.js` subscribes the proxy to each active AltStream channel. Only the leader runs
+  it, from the `managedChannels` listener, its first snapshot included.
+- YouTube chat is off on an AltStream channel (`youTubeEnabledFor`).
+- The settings are `ALTSTREAM_WEBHOOK_SECRET`, `ALTSTREAM_PROXY_URL`, `ALTSTREAM_PROXY_ADMIN_SECRET`, and
+  `ALTSTREAM_API_BASE`. All are optional. Without the webhook secret, the route answers `503`.
+- `node scripts/approve-altstream-channel.js <login>` approves a channel by writing `altstreamApprovals/{login}`.
+  `--revoke` removes the approval, and `--list` lists them.
 
 **Channels and EventSub** — `docs/allow-list.md`, `docs/eventsub-duplicate-subscriptions.md`,
 `docs/CHANNEL_MANAGEMENT.md`
@@ -200,7 +234,7 @@ preferences. Details: `docs/channel-config.md`.
 - `clipMeta` goes directly before the first frame of the clip, once for each socket. It is never held
   or replayed.
 - The player sets card text only with `textContent` or text nodes. Chat is not trusted. An emote
-  is an `<img>` whose `src` is HTTPS on a host in `EMOTE_HOSTS`. The server (`cardParts.js`) and
+  is an `<img>` whose `src` is HTTPS on a host in `EMOTE_HOSTS` (it includes `altstream.online`). The server (`cardParts.js`) and
   the player (`tts-player.js`) each keep that list and check it. Change both together.
 - The format of `ttsSpotlightLog` is mirrored by hand in `chatvibes-web-ui`
   (`functions/src/services/spotlight.ts`). Change both together.

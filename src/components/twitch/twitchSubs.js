@@ -6,6 +6,7 @@ import { getHelixClient, getUsersByLogin } from './helixClient.js';
 import logger from '../../lib/logger.js';
 import config from '../../config/index.js';
 import { Firestore, FieldPath } from '@google-cloud/firestore';
+import { PLATFORM_TWITCH } from '../../lib/platform.js';
 
 let _firestoreDb = null;
 function getDb() {
@@ -749,7 +750,8 @@ export async function subscribeChannelToTtsEvents(broadcasterUserId, options = {
 export async function subscribeAllManagedChannelsToTtsEvents() {
     try {
         const { getActiveManagedChannels } = await import('./channelManager.js');
-        const activeChannels = await getActiveManagedChannels();
+        // EventSub is Twitch only; channels of other platforms are skipped.
+        const activeChannels = await getActiveManagedChannels({ platform: PLATFORM_TWITCH });
         const results = { successful: [], failed: [], total: activeChannels.length };
 
         for (const channelName of activeChannels) {

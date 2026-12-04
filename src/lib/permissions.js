@@ -1,6 +1,7 @@
 // Centralized Twitch role checks — single source of truth.
 // Accepts both EventSub (boolean flags, variable badge ids) and IRC (string '0'/'1') tag formats.
 import logger from './logger.js';
+import { PLATFORM_TWITCH, platformOf } from './platform.js';
 
 // Maps Firestore-style ttsPermissionLevel values to internal permission names
 // used by hasPermissionLevel().  Returns null for unrecognized values so callers
@@ -23,13 +24,20 @@ export function mapPermissionLevel(ttsPermissionLevel) {
 }
 
 // Shared role computation used by both exported functions.
+//
+// A username equal to the channel name counts as the broadcaster on a Twitch
+// channel only: there the login is unique and the message is authenticated. On
+// an AltStream channel ("as:<login>") the broadcaster is known only from the role
+// the platform sends (badges.broadcaster), and a YouTube display name is never
+// passed as a username at all (ytChatClient.toRoleTags).
 function _resolveRoles(tags, channelName) {
     const username = tags.username?.toLowerCase();
     const cleanChannel = channelName?.toLowerCase();
     const isMod = tags.mod === '1' || tags.mod === true
         || !!tags.badges?.moderator
         || !!tags.badges?.lead_moderator;
-    const isBroadcaster = !!tags.badges?.broadcaster || username === cleanChannel;
+    const nameIsChannel = platformOf(channelName) === PLATFORM_TWITCH && username === cleanChannel;
+    const isBroadcaster = !!tags.badges?.broadcaster || nameIsChannel;
     const isVip = tags.vip === '1' || tags.vip === true || !!tags.badges?.vip;
     const isSub = tags.subscriber === '1' || tags.subscriber === true || !!tags.badges?.subscriber;
     return { isMod, isBroadcaster, isVip, isSub };

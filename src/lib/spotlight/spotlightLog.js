@@ -3,7 +3,8 @@
 //
 // One document per channel, ttsSpotlightLog/<broadcasterId>, with a `picks` array,
 // newest last, at most MAX_PICKS long. Each entry is
-//   { user, userId: string|null, text, reason, at: epoch ms, platform: 'twitch'|'youtube' }
+//   { user, userId: string|null, text, reason, at: epoch ms, platform: 'twitch'|'youtube'|'altstream' }
+// An AltStream userId is "as:<id>".
 // The dashboard reads this shape (chatvibes-web-ui), so change both together.
 //
 // Only the channel's owner writes it (the buffer runs only there), and the writes of
@@ -12,6 +13,7 @@
 
 import { Firestore, FieldValue } from '@google-cloud/firestore';
 import logger from '../logger.js';
+import { normalizePlatform } from '../platform.js';
 
 const COLLECTION = 'ttsSpotlightLog';
 const MAX_PICKS = 30;
@@ -45,7 +47,7 @@ export function recordPick(broadcasterId, { user, userId, text, reason, at, plat
         text: String(text || '').slice(0, MAX_TEXT_LENGTH),
         reason: String(reason || ''),
         at: Number.isFinite(at) ? at : Date.now(),
-        platform: platform === 'youtube' ? 'youtube' : 'twitch',
+        platform: normalizePlatform(platform),
     };
     const key = String(broadcasterId);
     const next = (chains.get(key) || Promise.resolve())

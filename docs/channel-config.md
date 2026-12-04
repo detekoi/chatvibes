@@ -185,6 +185,9 @@ by broadcaster ID, the ignore list by `<platform>:<accountId>` (`ignore-list.md`
 - **Per-channel `userPreferences` are read-only legacy.** Chat commands and the dashboard write
   the global `ttsUserPreferences` document. The per-channel setters had no callers and were
   removed. Existing entries are still honored below the global ones.
+- **AltStream IDs carry the prefix `as:`.** A channel document key and a viewer key are `as:<id>`, and the
+  in-memory channel name is `as:<login>`. `src/lib/platform.js` builds and reads them. An `as:` value resolves
+  through the same allow-list cache. `viewerKey(platform, id)` returns null for YouTube, which has no viewer records.
 - **`!tts stop` decides "your own message" by user ID** (`currentUserIdSpeaking`), not by
   comparing logins.
 
@@ -244,3 +247,15 @@ redemptions, so it never refunded anything.
   `stopRewardSkippingQueue` once per process, so the next redemption can be refunded.
 - If the bot does not run, redemptions wait in the queue of the streamer, who can approve or refund
   them by hand. Before this change, they were lost.
+
+## The TTS reward on AltStream (`altstream/ttsReward.js`, `altstream/events.js`)
+
+AltStream has no API that creates a reward. The streamer makes it on AltStream and picks it in the dashboard.
+The dashboard stores its ID as `altstreamTtsRewardId`, on the config document and in `channelPoints`. The
+Twitch reward fields do not apply to an AltStream channel.
+
+- On an unfulfilled `redemption` event, a refusal refunds the redemption. The refusals are the Twitch ones, plus a message that is too long.
+- A clean redemption with `channelPoints.skipQueue` not `false` is fulfilled and then read. A failed fulfill
+  does not stop the message, because the viewer paid. With `skipQueue` off, the redemption waits for the streamer.
+- A refusal after the streamer fulfilled the redemption cannot be refunded. It only keeps the message silent.
+- Every other reward is announced, and a muted reward is not.

@@ -20,6 +20,9 @@ import { listCustomRewards, RewardListError } from '../../twitch/customRewards.j
 import { resolveReward } from '../../../lib/rewardResolver.js';
 import { pickRewardWithGemini } from '../../../lib/rewardMatcherApi.js';
 import { buildMutedRewardEntry, isRewardMuted, listMutedRewards } from '../../../lib/rewardMuteList.js';
+import { ignoreKey } from '../../../lib/ignoreList.js';
+import { PLATFORM_ALTSTREAM, platformOf, stripPlatform } from '../../../lib/platform.js';
+import { altStreamTtsRewardId } from '../../altstream/ttsReward.js';
 import logger from '../../../lib/logger.js';
 
 const USAGE = '!tts redeems mute <reward title> | unmute <reward title> | list | all';
@@ -128,7 +131,9 @@ export default {
 
             // Muting the TTS reward would silence the feature it exists for; the
             // dashboard has the switch for that.
-            const ttsRewardId = ttsConfig.channelPoints?.rewardId || ttsConfig.channelPointRewardId;
+            const ttsRewardId = platformOf(channelName) === PLATFORM_ALTSTREAM
+                ? altStreamTtsRewardId(ttsConfig)
+                : ttsConfig.channelPoints?.rewardId || ttsConfig.channelPointRewardId;
             if (ttsRewardId && reward.id === ttsRewardId) {
                 reply(t('cmd.redeems.isTtsReward', { title: reward.title }));
                 return;
@@ -138,7 +143,8 @@ export default {
                 return;
             }
 
-            const by = user['user-id'] ? `twitch:${user['user-id']}` : null;
+            // "twitch:<id>" or "altstream:<id>", the key shape of the ignore list.
+            const by = ignoreKey(platformOf(channelName), user['user-id']);
             const ok = await muteReward(channelName, reward.id, buildMutedRewardEntry({ title: reward.title, by }));
             if (!ok) {
                 reply(t('cmd.redeems.muteFailed', { title: reward.title }));
@@ -158,9 +164,21 @@ function candidateList(candidates) {
 }
 
 /**
- * The channel's rewards from Helix, or null after replying with why not.
+ * The channel's rewards from Helix, or from AltStream on an "as:" channel, or
+ * null after replying with why not.
  */
 async function fetchRewards(channelName, reply, t) {
+    if (platformOf(channelName) === PLATFORM_ALTSTREAM) {
+        try {
+            // Loaded here: a Twitch channel never needs the AltStream client.
+            const { listChannelRewards } = await import('../../altstream/altstreamClient.js');
+            return await listChannelRewards(stripPlatform(channelName));
+        } catch (error) {
+            logger.warn({ channel: channelName, code: error.code }, 'Could not list the AltStream rewards');
+            reply(t('cmd.redeems.lookupFailedAltStream'));
+            return null;
+        }
+    }
     const broadcasterId = await resolveBroadcasterId(channelName);
     if (!broadcasterId) {
         reply(t('cmd.redeems.lookupFailed'));

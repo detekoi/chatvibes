@@ -14,8 +14,35 @@ import {
     IGNORE_SOURCE_MODERATOR,
     PLATFORM_TWITCH,
     PLATFORM_YOUTUBE,
+    PLATFORM_ALTSTREAM,
 } from '../../../lib/ignoreList.js';
+import { platformOf } from '../../../lib/platform.js';
 import logger from '../../../lib/logger.js';
+
+/**
+ * Turn the login a moderator typed on an AltStream channel into an ignore-list
+ * key. AltStream knows the account by login (GET /api/v2/users/{username}), and
+ * the entry is keyed by its id, so a rename does not shed it.
+ * @param {string} channelNameNoHash "as:<login>"
+ * @param {string} rawName As typed, minus any leading @
+ * @param {Function} t The channel's translator
+ * @returns {Promise<{ key: string, label: string }|{ error: string }>}
+ */
+async function resolveAltStreamIgnoreTarget(channelNameNoHash, rawName, t) {
+    // Loaded here: a Twitch channel never needs the AltStream client.
+    const { getUserInChannel } = await import('../../altstream/altstreamClient.js');
+    try {
+        const user = await getUserInChannel(channelNameNoHash, rawName.toLowerCase());
+        if (!user) return { error: t('cmd.ignore.altstreamNotFound', { user: rawName }) };
+        return {
+            key: ignoreKey(PLATFORM_ALTSTREAM, user.id),
+            label: user.displayName || user.channelName || rawName,
+        };
+    } catch (err) {
+        logger.warn({ channel: channelNameNoHash, code: err.code }, 'Could not look up an AltStream user for the ignore list');
+        return { error: t('cmd.ignore.altstreamLookupFailed', { user: rawName }) };
+    }
+}
 
 /**
  * Turn the name a moderator typed into an ignore-list key.
@@ -75,7 +102,13 @@ export default {
         const channelNameNoHash = channel.substring(1).toLowerCase();
         const invokingUsernameLower = user.username.toLowerCase();
         const invokingUserId = user['user-id'];
-        const invokerKey = ignoreKey(PLATFORM_TWITCH, invokingUserId);
+        // The invoker is a viewer of the channel's own platform: Twitch, or
+        // AltStream on an "as:" channel. YouTube viewers do not run commands.
+        const platform = platformOf(channelNameNoHash);
+        const invokerKey = ignoreKey(platform, invokingUserId);
+        const resolveTarget = name => platform === PLATFORM_ALTSTREAM
+            ? resolveAltStreamIgnoreTarget(channelNameNoHash, name, context.t)
+            : resolveIgnoreTarget(channelNameNoHash, name);
 
         // Determine invoker's status
         const isModOrBroadcaster = isPrivilegedUser(user, channelNameNoHash);
@@ -121,7 +154,7 @@ export default {
                 // already on the message that triggered this command.
                 const target = isSelf && invokingUserId ?
                     { key: invokerKey, label: user['display-name'] || user.username } :
-                    await resolveIgnoreTarget(channelNameNoHash, targetUsername);
+                    await resolveTarget(targetUsername);
 
                 if (target.error) {
                     enqueueMessage(channel, target.error, { replyToId });
@@ -132,7 +165,7 @@ export default {
                 // entry with a self-sourced one — that would hand them a way to
                 // downgrade a mute into something they can lift a moment later.
                 if (isSelf && !isModOrBroadcaster) {
-                    const existing = getIgnoreEntry(ttsConfig, PLATFORM_TWITCH, invokingUserId);
+                    const existing = getIgnoreEntry(ttsConfig, platform, invokingUserId);
                     if (existing && !canSelfUnignore(existing)) {
                         enqueueMessage(channel, context.t('cmd.ignore.alreadyByMod'), { replyToId });
                         return;
@@ -171,7 +204,7 @@ export default {
                     return;
                 }
 
-                const own = getIgnoreEntry(ttsConfig, PLATFORM_TWITCH, invokingUserId);
+                const own = getIgnoreEntry(ttsConfig, platform, invokingUserId);
                 if (!own) {
                     enqueueMessage(channel, context.t('cmd.ignore.notListed'), { replyToId });
                     return;
@@ -193,7 +226,7 @@ export default {
             // would be a lie: removeIgnoredUser swallows NOT_FOUND and returns
             // true, so nothing downstream can tell the difference.
             if (isSelf) {
-                const own = getIgnoreEntry(ttsConfig, PLATFORM_TWITCH, invokingUserId);
+                const own = getIgnoreEntry(ttsConfig, platform, invokingUserId);
                 if (!own) {
                     enqueueMessage(channel, context.t('cmd.ignore.notListed'), { replyToId });
                     return;
@@ -206,7 +239,7 @@ export default {
             }
 
             const listed = findListedByLabel(ttsConfig, targetUsername);
-            const target = listed || await resolveIgnoreTarget(channelNameNoHash, targetUsername);
+            const target = listed || await resolveTarget(targetUsername);
 
             if (target.error) {
                 enqueueMessage(channel, context.t('cmd.ignore.targetNotListed', { user: targetUsername }), { replyToId });

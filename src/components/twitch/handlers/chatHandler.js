@@ -5,7 +5,6 @@ import logger from '../../../lib/logger.js';
 import config from '../../../config/index.js';
 import { convertEventSubToTags } from '../eventSubToTags.js';
 import { processMessage as processCommand, hasPermission } from '../../commands/commandProcessor.js';
-import { mapPermissionLevel } from '../../../lib/permissions.js';
 import { parseTtsCommandText, stripCommandPrefixFromFragments } from '../../../lib/ttsCommandText.js';
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
@@ -21,6 +20,8 @@ import { isTtsSubCommand } from '../../commands/tts/subcommandNames.js';
 import { offerSpotlightCandidate } from '../../../lib/spotlight/spotlightBuffer.js';
 import { cardPartsFromTwitch } from '../../tts/cardParts.js';
 import { currentTiming } from '../../../lib/ttsTiming.js';
+import { decideChatSpeech } from '../../../lib/chatMode.js';
+import { PLATFORM_TWITCH } from '../../../lib/platform.js';
 
 /**
  * Handle channel.chat.message events
@@ -204,14 +205,11 @@ export async function handleChatMessage(event, channelName) {
     }
 
     // --- TTS PUBLISHING ---
-    // readCommandMessages off means a message starting with "!" is not speech
-    // in all mode. It covers both branches below: a command the bot ran itself
-    // (!myvoice) and one it does not know (!lurk, !so), which otherwise falls
-    // through and is read as ordinary chat. !tts never reaches either branch:
-    // say.js enqueues its own speech and returns 'tts', which is skipped here.
-    // Cheers are exempt below, as they are from every other gate: paid for.
-    const isCommandShaped = cleanMessage.trimStart().startsWith('!');
-    const skipCommandMessage = ttsConfig.readCommandMessages === false && isCommandShaped;
+    // The mode decides the rest (src/lib/chatMode.js). readCommandMessages off
+    // means a message starting with "!" is not speech in all mode: a command the
+    // bot ran itself (!myvoice) and one it does not know (!lurk, !so). !tts never
+    // gets read back: say.js enqueues its own speech and returns 'tts'. Cheers are
+    // exempt from that gate, as they are from every other: paid for.
 
     // The name a spotlight clip says. Announcements name a viewer by display name.
     const displayName = event.chatter_user_name || event.chatter_user_login || username;
@@ -245,112 +243,34 @@ export async function handleChatMessage(event, channelName) {
         return true;
     };
 
-    // A. If a command was just run, decide if we should READ the command text aloud
-    if (processedCommandName) {
-        // Read non-tts commands aloud in 'all' mode
-        if (processedCommandName !== 'tts' && ttsConfig.mode === 'all') {
-            if (skipCommandMessage) {
-                logger.debug({ channel: channelName, user: username, command: processedCommandName }, 'Skipping command text - readCommandMessages is off');
-                return;
-            }
-            await speak('command');
-        } else if (ttsConfig.mode === 'bits_points_only') {
-            // In bits/points only mode, do not read commands
-            logger.info({ channel: channelName, mode: ttsConfig.mode }, 'Skipping command in bits_points_only mode');
-            return;
-        } else {
-            // Command, spotlight or highlighted_only mode, or a !tts command: the
-            // command handler already enqueued speech if there was any. Spotlight
-            // mode never sends a command to the router.
-            logger.debug({ channel: channelName, command: processedCommandName, mode: ttsConfig.mode }, 'Command processed, not reading command text aloud');
-        }
-    }
-    // B. If it was NOT a command, it's a regular chat message or cheer
-    else {
-        // Handle messages with bits (cheers)
-        if (bits > 0) {
-            const minimumBits = Math.max(1, Number(ttsConfig.bitsMinimumAmount) || 1);
-            // A cheer is paid for, so it is not subject to ttsPermissionLevel
-            // in any mode. bits_points_only always reads cheer messages; the
-            // other modes read them unless readCheerMessages is off.
-            const readsCheer = ttsConfig.mode === 'bits_points_only' || ttsConfig.readCheerMessages !== false;
-            if (bits >= minimumBits && readsCheer) {
-                await speak('cheer_tts');
-            } else if (readsHighlight) {
-                // The highlight was paid for separately, so a cheer the cheer
-                // rules would skip is still read, as a highlight.
-                logger.debug({ channel: channelName, bits, minimumBits, readsCheer }, 'Cheer not read as a cheer; reading it as a highlight');
-                await speak('highlight');
-            } else if (bits < minimumBits) {
-                logger.debug({ channel: channelName, bits, minimumBits }, 'Skipping cheer - insufficient bits');
-            } else {
-                logger.debug({ channel: channelName, bits, mode: ttsConfig.mode }, 'Skipping cheer - readCheerMessages is off');
-            }
-        }
-        // A highlight is paid for with channel points, so like a cheer it is
-        // not subject to ttsPermissionLevel. Nothing else in chat is speech in
-        // this mode; !tts <text> is silenced by say.js.
-        else if (ttsConfig.mode === 'highlighted_only') {
-            if (isHighlighted) {
-                await speak('highlight');
-            } else {
-                logger.debug({ channel: channelName, mode: ttsConfig.mode }, 'Skipping non-highlighted chat in highlighted_only mode');
-            }
-        }
-        // Spotlight mode: the message becomes a candidate, and the router decides
-        // later whether it is read. Same gates as all mode, except that a message
-        // starting with "!" is never a candidate, whatever readCommandMessages
-        // says. Nothing is formatted here: speak() runs only for a pick. A
-        // highlighted message is an ordinary candidate in this mode.
-        else if (ttsConfig.mode === 'spotlight') {
-            if (isCommandShaped) {
-                logger.debug({ channel: channelName, user: username }, 'Skipping chat in spotlight mode - starts with !');
-                return;
-            }
-            const requiredPermission = mapPermissionLevel(ttsConfig.ttsPermissionLevel);
-            if (requiredPermission === null) {
-                logger.debug({ channel: channelName, user: username, ttsPermissionLevel: ttsConfig.ttsPermissionLevel }, 'Skipping chat - unrecognized ttsPermissionLevel');
-                return;
-            }
-            if (!hasPermission(requiredPermission, tags, channelName)) {
-                logger.debug({ channel: channelName, user: username, requiredPermission }, 'Skipping chat - insufficient permission');
-                return;
-            }
-            offerSpotlightCandidate({
-                broadcasterId: event.broadcaster_user_id,
-                channelName,
-                id: event.message_id || null,
-                user: displayName,
-                userId: userId || null,
-                text: cleanMessage,
-                platform: 'twitch',
-                speak: () => speak('spotlight'),
-            });
-        }
-        // Handle regular chat messages (no bits)
-        else if (ttsConfig.mode === 'all') {
-            if (skipCommandMessage) {
-                logger.debug({ channel: channelName, user: username }, 'Skipping chat - starts with ! and readCommandMessages is off');
-                return;
-            }
-            const requiredPermission = mapPermissionLevel(ttsConfig.ttsPermissionLevel);
-            if (requiredPermission === null) {
-                logger.debug({ channel: channelName, user: username, ttsPermissionLevel: ttsConfig.ttsPermissionLevel }, 'Skipping chat - unrecognized ttsPermissionLevel');
-                return;
-            }
+    const decision = decideChatSpeech({
+        platform: PLATFORM_TWITCH,
+        channel: channelName,
+        user: { id: userId || null, login: username, displayName, roles: tags },
+        text: cleanMessage,
+        messageId: event.message_id || null,
+        bits,
+        isHighlight: isHighlighted,
+        rewardId: null, // Stashed for the redemption handler above.
+        commandName: processedCommandName,
+        inlineSay: false,
+    }, ttsConfig, {
+        checkPermission: requiredPermission => hasPermission(requiredPermission, tags, channelName),
+    });
 
-            if (hasPermission(requiredPermission, tags, channelName)) {
-                await speak('chat');
-            } else {
-                logger.debug({ channel: channelName, user: username, requiredPermission, hasMod: tags.mod }, 'Skipping chat - insufficient permission');
-            }
-        } else if (ttsConfig.mode === 'bits_points_only') {
-            // In bits/points only mode, ignore normal chat without bits
-            logger.debug({ channel: channelName, mode: ttsConfig.mode }, 'Skipping regular chat in bits_points_only mode');
-            return;
-        } else {
-            // In 'command' mode, non-command messages are ignored
-            logger.debug({ channel: channelName, mode: ttsConfig.mode }, 'Skipping regular chat in command mode');
-        }
+    if (decision.action === 'speak') {
+        await speak(decision.type);
+    } else if (decision.action === 'spotlight') {
+        // Nothing is formatted here: speak() runs only for a pick.
+        offerSpotlightCandidate({
+            broadcasterId: event.broadcaster_user_id,
+            channelName,
+            id: event.message_id || null,
+            user: displayName,
+            userId: userId || null,
+            text: cleanMessage,
+            platform: PLATFORM_TWITCH,
+            speak: () => speak('spotlight'),
+        });
     }
 }

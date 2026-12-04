@@ -6,7 +6,8 @@ import { formatTtsText } from '../../../lib/formatTtsText.js';
 import { getPronunciationRules } from '../../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale } from '../../../i18n/index.js';
 import { hasPermissionLevel, mapPermissionLevel } from '../../../lib/permissions.js';
-import { isTwitchUserIgnored } from '../../../lib/ignoreList.js';
+import { isIgnored } from '../../../lib/ignoreList.js';
+import { PLATFORM_TWITCH, platformOf } from '../../../lib/platform.js';
 import { containsBannedWord } from '../../../lib/bannedWords.js';
 import logger from '../../../lib/logger.js';
 
@@ -18,6 +19,8 @@ export default {
     execute: async (context) => {
         const { channel, user, args, replyToId } = context;
         const channelNameNoHash = channel.substring(1);
+        // "#as:<login>" is an AltStream channel; the viewer is on that platform.
+        const platform = platformOf(channelNameNoHash);
 
         if (args.length === 0) {
             enqueueMessage(channel, context.t('cmd.say.needMessage'), { replyToId });
@@ -34,7 +37,7 @@ export default {
         // voice>" reaches this handler as a voice command and falls back to speech
         // here, past that guard, so the checks repeat here, before the text is
         // formatted. Silent, like the handler's own.
-        if (isTwitchUserIgnored(ttsConfig, user['user-id']) || await isViewerGloballyOptedOut(user['user-id'])) {
+        if (isIgnored(ttsConfig, platform, user['user-id']) || await isViewerGloballyOptedOut(user['user-id'])) {
             logger.debug({ channel: channelNameNoHash, user: user.username }, 'Skipping !tts say - viewer is ignored or opted out of TTS');
             return;
         }
@@ -80,6 +83,8 @@ export default {
             readFullUrls: ttsConfig.readFullUrls,
             pronunciationRules: getPronunciationRules(ttsConfig),
             locale,
+            // AltStream passes its own emote step; undefined keeps the Twitch one.
+            emoteProcessor: eventData.emoteProcessor,
         });
 
         // Use the processed result if available (null/undefined means processing wasn't possible),
@@ -98,6 +103,7 @@ export default {
             type: 'command_say',
             // The chat message, so that a moderator who deletes it removes the clip.
             ...(user.id ? { messageId: user.id, chatAtMs: eventData.chatAtMs } : {}),
+            ...(platform !== PLATFORM_TWITCH ? { platform } : {}),
         });
         // No confirmation message to chat for !tts, the speech itself is the confirmation.
     },

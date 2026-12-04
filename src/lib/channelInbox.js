@@ -7,7 +7,10 @@
 //   'queueHandoff'  the pending clips of an instance that just lost the channel
 //
 // Layout: channelInbox/{broadcasterId}/inboxEvents/{messageId}
-//   { kind, payload, isChat, timing, targetOwner, fromInstance, enqueuedAt, expiresAt }
+//   { kind, payload, isChat, timing, targetOwner, fromInstance, enqueuedAt, expiresAt, platform? }
+//
+// `platform` is written for a webhook of a platform other than Twitch (an
+// AltStream event); a document without it is a Twitch EventSub notification.
 //
 // Keying a notification by its EventSub message ID makes a retried delivery
 // overwrite rather than duplicate. The owner claims each document by deleting it
@@ -21,6 +24,7 @@ import { Firestore } from '@google-cloud/firestore';
 import logger from './logger.js';
 import { INSTANCE_ID } from './instanceId.js';
 import { ownsBroadcaster } from './channelOwnership.js';
+import { normalizePlatform } from './platform.js';
 
 const INBOX_COLLECTION = 'channelInbox';
 const EVENTS_SUBCOLLECTION = 'inboxEvents';
@@ -68,8 +72,9 @@ export function createChannelInbox({ getDb, instanceId, ownsBroadcaster: owns, n
      * @param {boolean} [event.isChat]
      * @param {object|null} [event.timing] - TTS_TIMING record to resume on the owner.
      * @param {string|null} [event.targetOwner] - Instance that held the lease when forwarded.
+     * @param {string|null} [event.platform] - The webhook's platform; omit for Twitch.
      */
-    async function forwardToInbox(broadcasterId, { messageId, kind = 'notification', payload, isChat = false, timing = null, targetOwner = null }) {
+    async function forwardToInbox(broadcasterId, { messageId, kind = 'notification', payload, isChat = false, timing = null, targetOwner = null, platform = null }) {
         const t = now();
         const docId = String(messageId).replace(/\//g, '_');
         await eventsCollection(broadcasterId).doc(docId).set({
@@ -81,6 +86,7 @@ export function createChannelInbox({ getDb, instanceId, ownsBroadcaster: owns, n
             fromInstance: instanceId,
             enqueuedAt: new Date(t),
             expiresAt: new Date(t + DOC_TTL_MS),
+            ...(platform ? { platform } : {}),
         });
     }
 
@@ -123,6 +129,7 @@ export function createChannelInbox({ getDb, instanceId, ownsBroadcaster: owns, n
                 payload,
                 timing: data.timing || null,
                 fromInstance: data.fromInstance,
+                platform: normalizePlatform(data.platform),
             }))
             .catch(err => logger.error({ err, broadcasterId, messageId: ref.id }, '[ChannelInbox] Handler failed'));
     }
@@ -131,7 +138,7 @@ export function createChannelInbox({ getDb, instanceId, ownsBroadcaster: owns, n
      * Starts processing a channel's inbox. Events already waiting arrive in the
      * listener's first snapshot.
      * @param {string} broadcasterId
-     * @param {(event: {kind: string, messageId: string, payload: object, timing: object|null, fromInstance: string}) => Promise<void>} handler
+     * @param {(event: {kind: string, messageId: string, payload: object, timing: object|null, fromInstance: string, platform: string}) => Promise<void>} handler
      */
     function startInbox(broadcasterId, handler) {
         const id = String(broadcasterId);

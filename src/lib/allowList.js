@@ -19,6 +19,15 @@
 // re-approval. Gate anything that speaks or reacts in a channel on
 // isChannelActive; gate anything that merely belongs to the channel owner
 // (overlay socket, settings API) on isChannelAllowed.
+//
+// Channels of every platform share these sets. They stay apart through their
+// spelling (src/lib/platform.js): a Twitch channel is held under its bare login
+// and numeric ID, an AltStream channel under "as:<login>" and "as:<id>". The
+// caller (channelManager) builds those forms; nothing here adds or removes a
+// prefix, so the Twitch channel "foo" and the AltStream channel "as:foo" can never
+// match each other.
+
+import { PLATFORM_ALTSTREAM, platformOf, isTwitchId } from './platform.js';
 
 // Approved channels, indexed by broadcaster ID where one is known and by login
 // name always — legacy documents predate twitchUserId and carry only a name.
@@ -65,7 +74,8 @@ function matches(identifier, ids, names) {
 /**
  * Returns true if the broadcaster is approved to use the bot, whether or not
  * the bot is currently switched on for them.
- * Accepts either a Twitch User ID (numeric string) or a channel login name.
+ * Accepts a document key (a Twitch User ID, or "as:<id>") or a channel name
+ * ("foo", or "as:foo" for AltStream).
  * If no channels have been loaded yet, allows all (startup grace period).
  */
 export function isChannelAllowed(identifier) {
@@ -76,7 +86,7 @@ export function isChannelAllowed(identifier) {
 
 /**
  * Returns true if the bot is currently switched on for this broadcaster
- * (managedChannels.isActive). Accepts either a Twitch User ID or a login name.
+ * (managedChannels.isActive). Accepts a document key or a channel name.
  * If no channels have been loaded yet, allows all (startup grace period).
  */
 export function isChannelActive(identifier) {
@@ -108,36 +118,69 @@ export function getChannelNameFromId(twitchUserId) {
 }
 
 /**
- * Resolves a channel identifier — login name or numeric Twitch User ID — to the
- * lowercase login name.
+ * Resolves a channel identifier — login name or document key (a numeric Twitch
+ * User ID, or "as:<id>" for AltStream) — to the lowercase in-memory channel name
+ * ("foo", or "as:foo" for AltStream).
  *
  * The two forms both circulate: Twitch handlers carry the login, while the YouTube
  * chat client carries the broadcaster ID. Anything keying a map on a raw identifier
  * must funnel it through here first, or the same channel ends up under two keys.
  * Falls back to the lowercased input when the ID is not in the allow-list cache.
  *
+ * A Twitch ID is recognised by its shape (digits). An AltStream ID and an AltStream
+ * name can have the same shape, so an "as:" value is looked up as an ID first and
+ * taken as a name when no channel has that ID.
+ *
  * @param {string} identifier
  * @returns {string}
  */
 export function resolveToChannelName(identifier) {
   const lower = String(identifier).toLowerCase();
-  if (/^\d+$/.test(lower)) {
+  if (platformOf(identifier) === PLATFORM_ALTSTREAM) {
+    return getChannelNameFromId(identifier) || lower;
+  }
+  if (isTwitchId(lower)) {
     return getChannelNameFromId(identifier) || lower;
   }
   return lower;
 }
 
 /**
+ * Resolves a channel identifier — login name or document key — to the channel's
+ * document key (`ttsChannelConfigs/<key>` and every other channel-scoped
+ * collection). A Twitch ID resolves to itself whether or not it is known, as it
+ * always has. A login, or an AltStream value the allow-list does not know, resolves
+ * to null — never to itself, which would read or create a document under a key
+ * nothing else uses.
+ * @param {string} identifier
+ * @returns {string|null}
+ */
+export function resolveToChannelId(identifier) {
+  if (!identifier) return null;
+  if (platformOf(identifier) === PLATFORM_ALTSTREAM) {
+    const value = String(identifier).trim();
+    if (channelIdToNameMap.has(value)) return value;
+    return getChannelIdFromName(value) || null;
+  }
+  if (isTwitchId(identifier)) return String(identifier);
+  return getChannelIdFromName(identifier) || null;
+}
+
+/**
  * Every channel whose bot is switched on and whose broadcaster ID is known, as
- * `{ broadcasterId, channelName }`.
+ * `{ broadcasterId, channelName }`, optionally only those of one platform.
  *
  * Legacy documents predate `twitchUserId` and carry only a name, so they are
  * skipped rather than reported with a null ID: the only caller is the Helix
  * language sync, which has nothing to query without an ID.
+ *
+ * @param {{platform?: string}} [opts] - platform: a PLATFORM_* constant from
+ *   src/lib/platform.js; omit for every platform.
  */
-export function getActiveChannels() {
+export function getActiveChannels({ platform } = {}) {
   const out = [];
   for (const id of activeBroadcasterIds) {
+    if (platform && platformOf(id) !== platform) continue;
     const channelName = channelIdToNameMap.get(id);
     if (channelName) out.push({ broadcasterId: id, channelName });
   }

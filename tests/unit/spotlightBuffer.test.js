@@ -259,6 +259,14 @@ describe('spotlightBuffer', () => {
             expect(sentBatch().candidates.map(c => c.text)).toEqual(['tw one']);
         });
 
+        it('drops an AltStream candidate whose account went on the ignore list, not the Twitch one with the same ID', async () => {
+            buffer.offerSpotlightCandidate(candidate('alt one', { platform: 'altstream', userId: 'as:42' }));
+            buffer.offerSpotlightCandidate(candidate('tw one', { userId: '42' }));
+            getTtsState.mockResolvedValue({ ...baseConfig, ignoredUserIds: { 'altstream:42': { label: 'x' } } });
+            await jest.advanceTimersByTimeAsync(6000);
+            expect(sentBatch().candidates.map(c => c.text)).toEqual(['tw one']);
+        });
+
         it('drops a candidate with a banned word added after it arrived', async () => {
             buffer.offerSpotlightCandidate(candidate('a spoiler here'));
             buffer.offerSpotlightCandidate(candidate('fine message'));

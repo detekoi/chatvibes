@@ -5,6 +5,7 @@ import { getTtsState } from '../../tts/ttsState.js';
 import { resolveChannelLocale } from '../../../i18n/index.js';
 import { findEmoteDescriptionsByName, invalidateEmoteDescription, setEmoteDescription } from '../../../lib/emotes/index.js';
 import { getBroadcasterIdByLogin, getChannelEmotes } from '../../twitch/helixClient.js';
+import { PLATFORM_ALTSTREAM, platformOf } from '../../../lib/platform.js';
 import logger from '../../../lib/logger.js';
 
 
@@ -15,6 +16,13 @@ export default {
     permission: 'moderator',
     execute: async (context) => {
         const { channel, user, args, replyToId, t } = context;
+
+        // The description cache is keyed by Twitch emote id. AltStream emotes are
+        // described from their image URL and have no entry this command can name.
+        if (platformOf(channel.replace(/^#/, '')) === PLATFORM_ALTSTREAM) {
+            enqueueMessage(channel, t('cmd.emote.notOnAltStream'), { replyToId });
+            return;
+        }
 
         if (args.length === 0) {
             enqueueMessage(channel, t('cmd.emote.usage'), { replyToId });

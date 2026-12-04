@@ -101,6 +101,16 @@ function loadConfig() {
             timeoutMs: 8000,       // Gemini timeout for static emotes
             animatedTimeoutMs: 12000, // Gemini timeout for animated (multi-image) emotes
         },
+        // AltStream (src/components/altstream/). Every key is optional. Without
+        // webhookSecret the /altstream/event route answers 503; without proxyUrl
+        // or proxyAdminSecret the chat proxy subscriptions are not reconciled.
+        // The names match the dashboard's (chatvibes-web-ui functions/src/config.ts).
+        altstream: {
+            apiBaseUrl: (process.env.ALTSTREAM_API_BASE || 'https://altstream.online').replace(/\/+$/, ''),
+            webhookSecret: process.env.ALTSTREAM_WEBHOOK_SECRET || null,
+            proxyUrl: (process.env.ALTSTREAM_PROXY_URL || '').replace(/\/+$/, '') || null,
+            proxyAdminSecret: process.env.ALTSTREAM_PROXY_ADMIN_SECRET || null,
+        },
         spotlight: {
             geminiModel: process.env.SPOTLIGHT_GEMINI_MODEL || 'gemini-3.5-flash-lite',
             flexTimeoutMs: 10000,      // wait for the flex tier before falling back

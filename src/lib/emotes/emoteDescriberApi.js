@@ -5,6 +5,7 @@ import { GoogleGenAI } from '@google/genai';
 import { withTimeout } from '../timeUtils.js';
 import config from '../../config/index.js';
 import logger from '../logger.js';
+import { platformDisplayName } from '../platform.js';
 import { getCachedDescription, cacheDescription } from './emoteCache.js';
 import { DEFAULT_LOCALE, languageNameForLocale } from '../../i18n/index.js';
 import { fetchEmoteImage, fetchAnimatedEmoteFrames } from './emoteImageFetcher.js';
@@ -79,11 +80,11 @@ export function getGeminiClient() {
  * Build a context-aware emote prompt prefix.
  * @param {string} emoteName
  * @param {string | null} ownerName
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {string}
  */
 function buildEmoteContext(emoteName, ownerName, platform = 'twitch') {
-    const platformLabel = platform === 'youtube' ? 'YouTube' : 'Twitch';
+    const platformLabel = platformDisplayName(platform);
     if (ownerName) {
         return `${platformLabel} emote "${emoteName}" from ${ownerName}'s channel`;
     }
@@ -98,7 +99,7 @@ function buildEmoteContext(emoteName, ownerName, platform = 'twitch') {
  * @param {string | null} [ownerName]
  * @param {boolean} [isAnimated=false]
  * @param {string} [ownerId]
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {Promise<string | null>}
  * @param {string} [locale] - BCP-47 tag; the prompt asks for a reply in this language.
  */
@@ -179,7 +180,7 @@ export async function describeSingleEmote(emoteId, emoteName, ownerName = null, 
  * Describe multiple emotes in a single Gemini vision call.
  * Animated and static emotes are sent in separate parallel calls with dedicated prompts.
  * @param {Array<[string, string, string|null, boolean, string|null]>} emoteEntries - [emoteId, emoteName, ownerName, isAnimated, ownerId]
- * @param {string} [platform='twitch'] - 'twitch' or 'youtube'
+ * @param {string} [platform='twitch'] - A PLATFORM_* constant (src/lib/platform.js)
  * @returns {Promise<Map<string, string>>} Map of emoteId -> description
  * @param {string} [locale] - BCP-47 tag; the prompt asks for a reply in this language.
  */
@@ -309,7 +310,7 @@ export async function describeBatchEmotes(emoteEntries, platform = 'twitch', loc
         }
     };
 
-    const platformLabel = platform === 'youtube' ? 'YouTube' : 'Twitch';
+    const platformLabel = platformDisplayName(platform);
     const staticPrompt = `Describe each ${platformLabel} emote below in 2-6 words for text-to-speech. Use the emote name and channel name as clues to identify the subject — but do not echo the raw emote token verbatim in your reply (individual meaningful words from the name are fine). Focus on what it visually depicts. Be concise. No word "emote".${languageClause(locale)}`;
     const animatedPrompt = `Each emote below is animated — you are seeing sequential frames from its animation. Describe what happens across each animation in 2-6 words for text-to-speech. Use the emote name and channel name as clues to identify the subject — but do not echo the raw emote token verbatim in your reply (individual meaningful words from the name are fine). Focus on the action or transformation depicted. Be concise. No word "emote".${languageClause(locale)}`;
 

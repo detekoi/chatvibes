@@ -44,6 +44,17 @@ app.post('/twitch/event', (req, res) => {
     });
 });
 
+// AltStream events from the Wildcat chat proxy. Also before express.json(): the
+// signature is over the raw body (src/components/altstream/webhook.js).
+app.post('/altstream/event', (req, res) => {
+    const chunks = [];
+    req.on('data', c => chunks.push(c));
+    req.on('end', async () => {
+        const { altStreamWebhookHandler } = await import('../altstream/webhook.js');
+        await altStreamWebhookHandler(req, res, Buffer.concat(chunks));
+    });
+});
+
 // REST API (rate-limited, CORS-enabled, JWT-protected where needed)
 app.use('/api', createApiRouter());
 

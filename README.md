@@ -19,6 +19,7 @@ To read the full list of commands and voices, visit the documentation:
 ## Features
 
   * Reads Twitch chat messages aloud.
+  * Reads AltStream chat messages and events aloud. The Wildcat chat proxy sends them to the bot as signed webhooks.
   * Announces Twitch events (subscriptions, cheers, and raids).
   * **Interactive or Silent Mode:** Configure the bot to answer chat commands or operate silently in the background.
   * **Cheer messages:** The message attached to a cheer is read aloud in every mode once it meets a minimum you set. Bits/Points Only mode makes cheers and channel point rewards the only way to speak.
@@ -186,6 +187,9 @@ The Channel Points to TTS feature works with all TTS modes:
    * `CLEANUP_INVOKER_SA`: (Optional) Service account permitted to invoke the cleanup endpoint.
    * `LOG_LEVEL`: (Optional) Log verbosity level (defaults to `info`).
    * `PINO_PRETTY_LOGGING`: (Optional) Set to `true` for formatted console logs in development.
+   * `ALTSTREAM_WEBHOOK_SECRET`: (Optional) The key that the chat proxy uses to sign requests to `POST /altstream/event`. Without it, that route answers `503`.
+   * `ALTSTREAM_PROXY_URL`, `ALTSTREAM_PROXY_ADMIN_SECRET`: (Optional) The address and the admin secret of the chat proxy. The bot uses them to subscribe the proxy to AltStream channels.
+   * `ALTSTREAM_API_BASE`: (Optional) The address of the AltStream API. The default is `https://altstream.online`.
 
 4. **Obtain a Twitch User Refresh Token for the Bot Account:**
 
