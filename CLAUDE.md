@@ -185,7 +185,7 @@ preferences. Details: `docs/channel-config.md`.
 - The settings are `ALTSTREAM_WEBHOOK_SECRET`, `ALTSTREAM_PROXY_URL`, `ALTSTREAM_PROXY_ADMIN_SECRET`, and
   `ALTSTREAM_API_BASE`. All are optional. Without the webhook secret, the route answers `503`.
 - `node scripts/approve-altstream-channel.js <login>` approves a channel by writing `altstreamApprovals/{login}`.
-  `--revoke` removes the approval, and `--list` lists them.
+  `--revoke` removes the approval, and `--list` lists them. The first sign-in deletes the approval. To remove a channel that signed in, delete its `managedChannels` document.
 
 **Channels and EventSub** — `docs/allow-list.md`, `docs/eventsub-duplicate-subscriptions.md`,
 `docs/CHANNEL_MANAGEMENT.md`

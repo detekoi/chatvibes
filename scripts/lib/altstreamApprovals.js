@@ -5,8 +5,10 @@
 // AltStream id is not known until the streamer signs in to the dashboard. The
 // dashboard reads altstreamApprovals/{login} at the first sign-in and creates
 // managedChannels/as:<id>; after that the managed document is the allow-list
-// entry and the approval is not read again (chatvibes-web-ui
-// functions/src/auth/altstreamLogin.ts).
+// entry and the first sign-in deletes the approval (chatvibes-web-ui
+// functions/src/auth/altstreamLogin.ts). To remove a channel that signed in,
+// delete its managedChannels document. --list shows only the approvals that are
+// not used yet.
 
 import { isValidAltStreamLogin } from '../../src/lib/platform.js';
 
