@@ -115,6 +115,9 @@ preferences. Details: `docs/channel-config.md`.
 - Rule caches key on locale as well as on the source object. Keep it that way.
 - Rules run on the gaps between URLs. Do not reintroduce placeholder substitution.
 - Scope a pronunciation entry by language (`except`) only where the local meaning differs.
+- An announcement gets its text from a catalog template, not from `formatTtsText`. Wrap the
+  translator of an announcement handler with `withSpokenNames`, or the channel's entries do not
+  apply to viewer names. Only the channel's entries apply to a name, never the built-ins.
 - Gemini spells most acronyms as letters, so the dictionary stays. The laugh acronyms (`lol`,
   `lmao`, `rofl`) are left out on purpose: the model turns them into a real laugh.
 - A disabled sound tag is removed in `ttsQueue.enqueue`, before the profanity filter.

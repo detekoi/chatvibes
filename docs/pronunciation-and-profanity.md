@@ -22,6 +22,14 @@
   first. `src/lib/profanity/index.js` keys its cache on the language combination for the same
   reason. The locale is derived inside the function from the config, so no call site can
   forget to pass it.
+- **Names in announcements use the channel's entries only.** An announcement ("X redeemed Y",
+  a watch streak, a sub, a raid) comes from a catalog template and does not go through
+  `formatTtsText`. Until 2026-12-07 a channel entry for a viewer name thus applied to chat text
+  only, and the announcement read the name as the model chose. The handlers now wrap the
+  translator with `withSpokenNames` (`pronunciation.js`), which rewrites the `user` and
+  `recipient` parameters before they enter the template. The built-ins do not apply to a name:
+  a viewer whose name is `gg` keeps that name. The reward title and the words of the template
+  are not rewritten. A new announcement handler must wrap its translator the same way.
 - **Pronunciation dictionary** (`src/lib/textRewrite/`): a built-in list of Twitch acronyms
   (`PRONUNCIATION_DEFAULTS` in `tts-config.json`) merged with per-channel overrides stored in the
   `pronunciations` map on the channel config. A channel entry with an empty value switches off the

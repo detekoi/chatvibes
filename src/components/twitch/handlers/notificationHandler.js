@@ -6,7 +6,7 @@ import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { getSharedSessionInfo } from '../eventUtils.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
 import { emoteOffsetsToFragments } from '../../../lib/emoteOffsetsToFragments.js';
-import { getPronunciationRules } from '../../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../../lib/textRewrite/pronunciation.js';
 import { pronounService } from '../../../lib/pronounService.js';
 import { isTwitchUserIgnored } from '../../../lib/ignoreList.js';
 import { isViewerGloballyOptedOut } from '../../tts/ttsState.js';
@@ -130,7 +130,7 @@ function isIgnoredGifter(event, ttsConfig, isAnonymous) {
 export async function handleNotification(subscriptionType, event, channelName, ttsConfig = {}) {
     // Channel-level, not per-viewer: an announcement is heard by everyone watching.
     const locale = resolveChannelLocale(ttsConfig);
-    const t = getTranslator(locale);
+    const t = withSpokenNames(getTranslator(locale), ttsConfig);
     let ttsText = null;
     let username = 'event_tts'; // Default for events without specific user
     let userId = undefined; // Twitch User ID for voice preference resolution

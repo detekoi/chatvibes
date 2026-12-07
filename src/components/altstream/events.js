@@ -21,7 +21,7 @@ import { removeChatClips } from '../tts/ttsQueue.js';
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
-import { getPronunciationRules } from '../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { getTranslator, resolveChannelLocale } from '../../i18n/index.js';
 import { isIgnored, getIgnoreEntry, canSelfUnignore } from '../../lib/ignoreList.js';
 import { containsBannedWord } from '../../lib/bannedWords.js';
@@ -298,7 +298,7 @@ export async function handleAltStreamAnnouncement(type, event, { channelName, lo
         return;
     }
     const locale = resolveChannelLocale(ttsConfig);
-    const t = getTranslator(locale);
+    const t = withSpokenNames(getTranslator(locale), ttsConfig);
     const announcement = await buildAnnouncement(type, isObject(event) ? event : {}, ttsConfig, { login, t, locale });
     if (!announcement) {
         logger.debug({ channelName, type }, '[AltStream] Nothing to announce');
@@ -476,7 +476,7 @@ async function announceRedemption(r, ttsConfig, { channelName, channelKey, login
     const userId = r.user?.id || null;
     if (userId && isIgnored(ttsConfig, PLATFORM_ALTSTREAM, userId)) return;
 
-    const t = getTranslator(resolveChannelLocale(ttsConfig));
+    const t = withSpokenNames(getTranslator(resolveChannelLocale(ttsConfig)), ttsConfig);
     const userName = r.user?.name || t('announce.fallback.someone');
     const ttsText = t('announce.redemption', { user: userName, reward: r.rewardName });
     let textWithViewerMessage;

@@ -9,7 +9,7 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { compileRules } from './replaceEngine.js';
+import { compileRules, applyRewrites } from './replaceEngine.js';
 import { URL_REGEX } from '../urlProcessor.js';
 import { resolveChannelLocale, DEFAULT_LOCALE } from '../../i18n/index.js';
 
@@ -254,8 +254,79 @@ export function getPronunciationRules(channelConfig) {
     return byLocale.get(locale);
 }
 
+// The rules for a name, memoized like overrideRules: by source, then by locale.
+let nameRules = new WeakMap();
+
+/**
+ * Compiled rule set for a viewer name in an announcement, or null.
+ *
+ * Only the entries the channel wrote apply to a name. The built-ins are chat
+ * acronyms, and a viewer whose name is "gg" or "wtf" must keep that name.
+ *
+ * @param {object} channelConfig A full config from getTtsState.
+ * @returns {{re: RegExp, map: Map<string, string>, size: number} | null}
+ */
+export function getNamePronunciationRules(channelConfig) {
+    if (!channelConfig || channelConfig.pronunciationEnabled === false) return null;
+    const source = channelConfig.pronunciations;
+    if (!source || typeof source !== 'object' || Object.keys(source).length === 0) return null;
+
+    const locale = resolveChannelLocale(channelConfig);
+    let byLocale = nameRules.get(source);
+    if (!byLocale) {
+        byLocale = new Map();
+        nameRules.set(source, byLocale);
+    }
+    if (!byLocale.has(locale)) {
+        // buildEffectiveMap settles the scope and the disabled entries. The
+        // built-ins the channel did not touch are then left out.
+        const effective = buildEffectiveMap(source, locale);
+        const own = Object.create(null);
+        for (const key of Object.keys(source)) {
+            if (key in effective) own[key] = effective[key];
+        }
+        byLocale.set(locale, compileRules(own));
+    }
+    return byLocale.get(locale);
+}
+
+// The parameters of an announcement that carry the name of a person.
+const NAME_PARAMS = ['user', 'recipient'];
+
+/**
+ * Wrap a translator so that the names in an announcement are spoken as the
+ * channel's pronunciation entries say. Announcement text is built from a
+ * catalog template and never goes through formatTtsText, so without this a
+ * channel entry for a viewer name applied to chat text only.
+ *
+ * The rewrite is on the name alone, before it enters the template. The words of
+ * the template and the viewer's own message are not touched here, so no text
+ * is rewritten twice.
+ *
+ * @param {(key: string, params?: object) => string} t
+ * @param {object} channelConfig A full config from getTtsState.
+ * @returns {(key: string, params?: object) => string}
+ */
+export function withSpokenNames(t, channelConfig) {
+    const rules = getNamePronunciationRules(channelConfig);
+    if (!rules) return t;
+    return (key, params) => {
+        if (!params) return t(key, params);
+        let spoken = params;
+        for (const name of NAME_PARAMS) {
+            if (typeof params[name] !== 'string') continue;
+            const rewritten = applyRewrites(params[name], rules);
+            if (rewritten === params[name]) continue;
+            if (spoken === params) spoken = { ...params };
+            spoken[name] = rewritten;
+        }
+        return t(key, spoken);
+    };
+}
+
 /** Exported for tests, which need to defeat the memo between cases. */
 export function _resetPronunciationMemo() {
     overrideRules = new WeakMap();
     defaultRules = new Map();
+    nameRules = new WeakMap();
 }

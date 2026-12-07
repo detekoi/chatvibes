@@ -8,7 +8,7 @@ import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } fro
 import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { getSharedSessionInfo } from '../eventUtils.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
-import { getPronunciationRules } from '../../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../../lib/textRewrite/pronunciation.js';
 import { consumeFragments } from '../redemptionFragmentCache.js';
 import { isTwitchUserIgnored, getIgnoreEntry, canSelfUnignore, PLATFORM_TWITCH } from '../../../lib/ignoreList.js';
 import { containsBannedWord } from '../../../lib/bannedWords.js';
@@ -248,7 +248,7 @@ export async function handleRedemptionAnnouncement(subscriptionType, event, chan
     const rewardId = event?.reward?.id;
     const userInput = (event?.user_input || '').trim();
     const locale = resolveChannelLocale(ttsConfig);
-    const t = getTranslator(locale);
+    const t = withSpokenNames(getTranslator(locale), ttsConfig);
     const userName = event?.user_name || event?.user_login || t('announce.fallback.someone');
     const userLogin = (event?.user_login || userName).toLowerCase();
     const userId = event?.user_id;
