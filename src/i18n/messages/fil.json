@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Ang broadcaster lang ang puwedeng mag-clear ng buong dictionary.",
   "cmd.pronounce.cleared": "Na-clear ang lahat ng custom na pagbigkas. Aktibo pa rin ang mga built-in.",
   "cmd.pronounce.clearFailed": "Hindi ma-clear ang dictionary.",
-  "cmd.pronounce.badWord": "Hindi puwedeng gamitin ang salitang iyon. Gumamit ng mga letra, numero, apostrophe, o hyphen, hanggang {max} character, at walang tuldok.",
+  "cmd.pronounce.badWord": "Hindi puwedeng gamitin ang salitang iyan. Gumamit ng mga letra, numero, underscore, apostrophe, o gitling, hanggang {max} na karakter, at walang tuldok.",
   "cmd.pronounce.badSay": "Ang binibigkas na anyo ay {reason}.",
   "cmd.pronounce.limitReached": "May {max} custom na pagbigkas na ang channel na ito. Mag-alis muna ng isa.",
   "cmd.pronounce.saveFailed": "Hindi ma-save ang pagbigkas na iyon. Subukang muli maya-maya.",

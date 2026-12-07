@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Csak a közvetítő törölheti a teljes szótárat.",
   "cmd.pronounce.cleared": "Minden egyéni kiejtés törölve. A beépítettek továbbra is aktívak.",
   "cmd.pronounce.clearFailed": "Nem sikerült törölni a szótárat.",
-  "cmd.pronounce.badWord": "Ez a szó nem használható. Használj betűket, számjegyeket, aposztrófot vagy kötőjelet, legfeljebb {max} karakterig, pontok nélkül.",
+  "cmd.pronounce.badWord": "Ez a szó nem használható. Használj betűket, számjegyeket, aláhúzásjeleket, aposztrófokat vagy kötőjeleket, legfeljebb {max} karakter hosszan, pontok nélkül.",
   "cmd.pronounce.badSay": "A kiejtett forma {reason}.",
   "cmd.pronounce.limitReached": "Ez a csatorna már elérte a maximális {max} egyéni kiejtést. Előbb törölj egyet.",
   "cmd.pronounce.saveFailed": "Nem sikerült menteni a kiejtést. Próbáld újra hamarosan.",

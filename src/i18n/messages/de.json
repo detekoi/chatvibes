@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Nur der Broadcaster kann das gesamte Wörterbuch leeren.",
   "cmd.pronounce.cleared": "Alle benutzerdefinierten Aussprachen gelöscht. Integrierte Aussprachen bleiben aktiv.",
   "cmd.pronounce.clearFailed": "Wörterbuch konnte nicht geleert werden.",
-  "cmd.pronounce.badWord": "Dieses Wort kann nicht verwendet werden. Nutze Buchstaben, Ziffern, Apostrophe oder Bindestriche, bis zu {max} Zeichen und keine Punkte.",
+  "cmd.pronounce.badWord": "Dieses Wort kann nicht verwendet werden. Nutze Buchstaben, Ziffern, Unterstriche, Apostrophe oder Bindestriche, bis zu {max} Zeichen und keine Punkte.",
   "cmd.pronounce.badSay": "Die gesprochene Form {reason}.",
   "cmd.pronounce.limitReached": "Dieser Kanal hat bereits {max} benutzerdefinierte Aussprachen. Entferne zuerst eine.",
   "cmd.pronounce.saveFailed": "Aussprache konnte nicht gespeichert werden. Versuch es gleich noch einmal.",

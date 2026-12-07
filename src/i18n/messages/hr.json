@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Samo streamer može očistiti cijeli rječnik.",
   "cmd.pronounce.cleared": "Svi prilagođeni izgovori su očišćeni. Ugrađeni su i dalje aktivni.",
   "cmd.pronounce.clearFailed": "Čišćenje rječnika nije uspjelo.",
-  "cmd.pronounce.badWord": "Ta se riječ ne može upotrijebiti. Koristi slova, znamenke, apostrofe ili spojnice, do {max} znakova i bez točaka.",
+  "cmd.pronounce.badWord": "Ta se riječ ne može koristiti. Upotrijebi slova, znamenke, donje crte, apostrofe ili crtice, do {max} znakova i bez točaka.",
   "cmd.pronounce.badSay": "Izgovoreni oblik {reason}.",
   "cmd.pronounce.limitReached": "Ovaj kanal već ima {max} prilagođenih izgovora. Prvo ukloni jedan.",
   "cmd.pronounce.saveFailed": "Spremanje tog izgovora nije uspjelo. Pokušaj ponovno uskoro.",

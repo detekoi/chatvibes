@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Hanya penyiar boleh mengosongkan keseluruhan kamus.",
   "cmd.pronounce.cleared": "Semua sebutan tersuai telah dikosongkan. Sebutan terbina dalam masih aktif.",
   "cmd.pronounce.clearFailed": "Tidak dapat mengosongkan kamus.",
-  "cmd.pronounce.badWord": "Perkataan itu tidak boleh digunakan. Gunakan huruf, digit, tanda petik tunggal atau sempang, sehingga {max} aksara, dan tanpa titik.",
+  "cmd.pronounce.badWord": "Perkataan itu tidak boleh digunakan. Gunakan huruf, digit, garis bawah, apostrof atau sempang, sehingga {max} aksara, dan tanpa titik.",
   "cmd.pronounce.badSay": "Bentuk lisan {reason}.",
   "cmd.pronounce.limitReached": "Saluran ini sudah mempunyai {max} sebutan tersuai. Buang satu dahulu.",
   "cmd.pronounce.saveFailed": "Tidak dapat menyimpan sebutan itu. Cuba sebentar lagi.",

@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Alleen de streamer kan het hele woordenboek wissen.",
   "cmd.pronounce.cleared": "Alle aangepaste uitspraken gewist. Ingebouwde uitspraken zijn nog steeds actief.",
   "cmd.pronounce.clearFailed": "Kon het woordenboek niet wissen.",
-  "cmd.pronounce.badWord": "Dat woord kan niet gebruikt worden. Gebruik letters, cijfers, apostrofs of koppeltekens, tot {max} tekens en geen punten.",
+  "cmd.pronounce.badWord": "Dat woord kan niet worden gebruikt. Gebruik letters, cijfers, underscores, apostrofs of koppeltekens, maximaal {max} tekens, en geen punten.",
   "cmd.pronounce.badSay": "De uitgesproken vorm {reason}.",
   "cmd.pronounce.limitReached": "Dit kanaal heeft al {max} aangepaste uitspraken. Verwijder er eerst eentje.",
   "cmd.pronounce.saveFailed": "Kon die uitspraak niet opslaan. Probeer het zo opnieuw.",

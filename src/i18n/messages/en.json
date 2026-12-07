@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Only the broadcaster can clear the whole dictionary.",
   "cmd.pronounce.cleared": "All custom pronunciations cleared. Built-ins are still active.",
   "cmd.pronounce.clearFailed": "Could not clear the dictionary.",
-  "cmd.pronounce.badWord": "That word cannot be used. Use letters, digits, apostrophes or hyphens, up to {max} characters, and no dots.",
+  "cmd.pronounce.badWord": "That word cannot be used. Use letters, digits, underscores, apostrophes or hyphens, up to {max} characters, and no dots.",
   "cmd.pronounce.badSay": "The spoken form {reason}.",
   "cmd.pronounce.limitReached": "This channel already has {max} custom pronunciations. Remove one first.",
   "cmd.pronounce.saveFailed": "Could not save that pronunciation. Try again shortly.",

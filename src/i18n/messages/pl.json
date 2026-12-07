@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Tylko streamer może wyczyścić cały słownik.",
   "cmd.pronounce.cleared": "Wyczyszczono całą własną wymowę. Wbudowane wpisy nadal działają.",
   "cmd.pronounce.clearFailed": "Nie udało się wyczyścić słownika.",
-  "cmd.pronounce.badWord": "Tego słowa nie można użyć. Użyj liter, cyfr, apostrofów lub myślników (do {max} znaków, bez kropek).",
+  "cmd.pronounce.badWord": "Nie można użyć tego słowa. Użyj liter, cyfr, podkreśleń, apostrofów lub myślników, do {max} znaków i bez kropek.",
   "cmd.pronounce.badSay": "Wymowa {reason}.",
   "cmd.pronounce.limitReached": "Ten kanał ma już {max} własnych wpisów wymowy. Najpierw usuń jeden z nich.",
   "cmd.pronounce.saveFailed": "Nie udało się zapisać tej wymowy. Spróbuj ponownie za chwilę.",

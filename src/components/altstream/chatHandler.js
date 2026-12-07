@@ -23,7 +23,7 @@ import { parseTtsCommandText, stripCommandPrefixFromFragments } from '../../lib/
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
-import { getPronunciationRules } from '../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale, getTranslator } from '../../i18n/index.js';
 import { isIgnored } from '../../lib/ignoreList.js';
 import { containsBannedWord } from '../../lib/bannedWords.js';
@@ -221,7 +221,7 @@ export async function handleAltStreamChat(event, { channelName, channelKey, logi
         const isSpotlight = type === 'spotlight';
         const eventData = {
             text: isSpotlight
-                ? getTranslator(locale)('announce.spotlight', { user: displayName, message: processedMessage })
+                ? withSpokenNames(getTranslator(locale), ttsConfig)('announce.spotlight', { user: displayName, message: processedMessage })
                 : processedMessage,
             user: author.login,
             userId: author.id,

@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Hanya broadcaster yang dapat menghapus seluruh kamus.",
   "cmd.pronounce.cleared": "Semua pelafalan kustom telah dihapus. Bawaan masih aktif.",
   "cmd.pronounce.clearFailed": "Gagal menghapus kamus.",
-  "cmd.pronounce.badWord": "Kata tersebut tidak bisa digunakan. Gunakan huruf, angka, apostrof, atau tanda hubung, maksimal {max} karakter, dan tanpa titik.",
+  "cmd.pronounce.badWord": "Kata itu tidak bisa dipakai. Gunakan huruf, angka, garis bawah, apostrof, atau tanda hubung, maksimal {max} karakter, dan tanpa titik.",
   "cmd.pronounce.badSay": "Bentuk ucapan {reason}.",
   "cmd.pronounce.limitReached": "Channel ini sudah memiliki {max} pelafalan kustom. Hapus salah satu terlebih dahulu.",
   "cmd.pronounce.saveFailed": "Gagal menyimpan pelafalan tersebut. Coba lagi sebentar lagi.",

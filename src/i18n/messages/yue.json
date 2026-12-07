@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "只有實況主先可以清空成個字典。",
   "cmd.pronounce.cleared": "已清空所有自訂發音。內置發音仍然有效。",
   "cmd.pronounce.clearFailed": "無法清空字典。",
-  "cmd.pronounce.badWord": "唔可以用嗰個字詞。請用英文字母、數字、撇號或連字號，最多 {max} 個字元，唔可以有句點。",
+  "cmd.pronounce.badWord": "呢個詞唔用得。請用字母、數字、底線、撇號或者連字號，最多 {max} 個字元，同埋唔可以有點。",
   "cmd.pronounce.badSay": "讀音{reason}。",
   "cmd.pronounce.limitReached": "呢個頻道已經有 {max} 個自訂發音，請先刪除一個。",
   "cmd.pronounce.saveFailed": "無法儲存嗰個發音，請稍後再試。",

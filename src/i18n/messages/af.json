@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Slegs die uitsaaier kan die hele woordeboek uitvee.",
   "cmd.pronounce.cleared": "Alle gepasmaakte uitsprake is uitgevee. Ingeboude uitsprake is steeds aktief.",
   "cmd.pronounce.clearFailed": "Kon nie die woordeboek uitvee nie.",
-  "cmd.pronounce.badWord": "Daardie woord kan nie gebruik word nie. Gebruik letters, syfers, afkappingstekens of koppeltekens, tot {max} karakters, en geen punte nie.",
+  "cmd.pronounce.badWord": "Daardie woord kan nie gebruik word nie. Gebruik letters, syfers, onderstrepe, apostrofe of koppeltekens, tot {max} karakters, en geen punte nie.",
   "cmd.pronounce.badSay": "Die gesproke vorm {reason}.",
   "cmd.pronounce.limitReached": "Hierdie kanaal het reeds {max} gepasmaakte uitsprake. Verwyder eers een.",
   "cmd.pronounce.saveFailed": "Kon nie daardie uitspraak stoor nie. Probeer binnekort weer.",

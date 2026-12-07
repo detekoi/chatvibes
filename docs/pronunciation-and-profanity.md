@@ -30,6 +30,11 @@
   `recipient` parameters before they enter the template. The built-ins do not apply to a name:
   a viewer whose name is `gg` keeps that name. The reward title and the words of the template
   are not rewritten. A new announcement handler must wrap its translator the same way.
+  The spotlight line ("X says: ...") and the YouTube announcements are wrapped too.
+- **A match key can contain an underscore**, for viewer names such as `freddy_ric0`. The replace
+  engine counts `_` as part of a word, so no shorter key matches inside such a name. A key still
+  starts with a letter or a digit. The rule is mirrored by hand in `chatvibes-web-ui`
+  (`functions/src/services/pronunciation.ts`). Change both together.
 - **Pronunciation dictionary** (`src/lib/textRewrite/`): a built-in list of Twitch acronyms
   (`PRONUNCIATION_DEFAULTS` in `tts-config.json`) merged with per-channel overrides stored in the
   `pronunciations` map on the channel config. A channel entry with an empty value switches off the

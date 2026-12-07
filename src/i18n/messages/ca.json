@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Només qui transmet pot buidar tot el diccionari.",
   "cmd.pronounce.cleared": "S'han eliminat totes les pronunciacions personalitzades. Les integrades continuen actives.",
   "cmd.pronounce.clearFailed": "No s'ha pogut buidar el diccionari.",
-  "cmd.pronounce.badWord": "Aquesta paraula no es pot fer servir. Usa lletres, dígits, apòstrofs o guionets, fins a {max} caràcters i sense punts.",
+  "cmd.pronounce.badWord": "Aquesta paraula no es pot fer servir. Fes servir lletres, dígits, guions baixos, apòstrofs o guions, fins a {max} caràcters, i sense punts.",
   "cmd.pronounce.badSay": "La forma parlada {reason}.",
   "cmd.pronounce.limitReached": "Aquest canal ja té {max} pronunciacions personalitzades. Elimina'n una primer.",
   "cmd.pronounce.saveFailed": "No s'ha pogut desar aquesta pronunciació. Torna-ho a provar d'aquí a una mica.",

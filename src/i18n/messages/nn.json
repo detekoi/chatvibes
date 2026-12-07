@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Berre streamaren kan tømme heile ordlista.",
   "cmd.pronounce.cleared": "Alle eigendefinerte uttalar er tømde. Innebygde er framleis aktive.",
   "cmd.pronounce.clearFailed": "Klarte ikkje å tømme ordlista.",
-  "cmd.pronounce.badWord": "Det ordet kan ikkje brukast. Bruk bokstavar, siffer, apostrofar eller bindestrekar, opptil {max} teikn, og ingen punktum.",
+  "cmd.pronounce.badWord": "Det ordet kan ikkje brukast. Bruk bokstavar, siffer, understrekar, apostrofar eller bindestrekar, opptil {max} teikn, og ingen punktum.",
   "cmd.pronounce.badSay": "Den uttala forma {reason}.",
   "cmd.pronounce.limitReached": "Denne kanalen har allereie {max} eigendefinerte uttalar. Fjern éin først.",
   "cmd.pronounce.saveFailed": "Klarte ikkje å lagre den uttalen. Prøv igjen om litt.",

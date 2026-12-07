@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Endast streamern kan rensa hela ordlistan.",
   "cmd.pronounce.cleared": "Alla anpassade uttal har rensats. Inbyggda uttal är fortfarande aktiva.",
   "cmd.pronounce.clearFailed": "Kunde inte rensa ordlistan.",
-  "cmd.pronounce.badWord": "Det ordet kan inte användas. Använd bokstäver, siffror, apostrofer eller bindestreck, upp till {max} tecken, och inga punkter.",
+  "cmd.pronounce.badWord": "Det ordet kan inte användas. Använd bokstäver, siffror, understreck, apostrofer eller bindestreck, upp till {max} tecken, och inga punkter.",
   "cmd.pronounce.badSay": "Det talade formatet {reason}.",
   "cmd.pronounce.limitReached": "Den här kanalen har redan {max} anpassade uttal. Ta bort ett först.",
   "cmd.pronounce.saveFailed": "Kunde inte spara uttalet. Försök igen snart.",

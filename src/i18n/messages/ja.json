@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "辞書全体をクリアできるのは配信者のみです。",
   "cmd.pronounce.cleared": "すべてのカスタム読み上げをクリアしました。組み込み設定は有効のままです。",
   "cmd.pronounce.clearFailed": "辞書をクリアできませんでした。",
-  "cmd.pronounce.badWord": "その単語は使用できません。文字、数字、アポストロフィ、ハイフンのみを使用し（ドット不可）、最大{max}文字にしてください。",
+  "cmd.pronounce.badWord": "その単語は使えません。{max}文字以内で、文字、数字、アンダースコア、アポストロフィ、またはハイフンを使ってください。ドットは含めないでください。",
   "cmd.pronounce.badSay": "読み仮名が{reason}。",
   "cmd.pronounce.limitReached": "このチャンネルのカスタム読み上げ上限（{max}件）に達しています。先にどれか削除してね。",
   "cmd.pronounce.saveFailed": "読み上げを保存できませんでした。少し待ってからやり直してね。",

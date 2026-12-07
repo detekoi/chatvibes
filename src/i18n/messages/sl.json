@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Samo ustvarjalec lahko počisti celoten slovar.",
   "cmd.pronounce.cleared": "Vse izgovorjave po meri so počiščene. Vgrajene ostajajo aktivne.",
   "cmd.pronounce.clearFailed": "Slovarja ni bilo mogoče počistiti.",
-  "cmd.pronounce.badWord": "Te besede ni mogoče uporabiti. Uporabi črke, številke, opuščaje ali vezaje, do {max} znakov in brez pik.",
+  "cmd.pronounce.badWord": "Te besede ni mogoče uporabiti. Uporabi črke, števke, podčrtaje, opuščaje ali vezaje, do {max} znakov in brez pik.",
   "cmd.pronounce.badSay": "Govorjena oblika {reason}.",
   "cmd.pronounce.limitReached": "Ta kanal že ima {max} izgovorjav po meri. Najprej eno odstrani.",
   "cmd.pronounce.saveFailed": "Te izgovorjave ni bilo mogoče shraniti. Poskusi znova čez trenutek.",

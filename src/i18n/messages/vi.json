@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Chỉ streamer mới có thể xóa toàn bộ từ điển.",
   "cmd.pronounce.cleared": "Đã xóa tất cả phát âm tùy chỉnh. Phát âm mặc định vẫn hoạt động.",
   "cmd.pronounce.clearFailed": "Không thể xóa từ điển.",
-  "cmd.pronounce.badWord": "Không thể dùng từ đó. Vui lòng chỉ dùng chữ cái, chữ số, dấu nháy đơn hoặc dấu gạch nối, tối đa {max} ký tự và không có dấu chấm.",
+  "cmd.pronounce.badWord": "Không thể dùng từ đó. Hãy dùng chữ cái, chữ số, dấu gạch dưới, dấu nháy đơn hoặc dấu gạch nối, tối đa {max} ký tự và không có dấu chấm.",
   "cmd.pronounce.badSay": "Cách đọc {reason}.",
   "cmd.pronounce.limitReached": "Kênh này đã có đủ {max} phát âm tùy chỉnh. Hãy xóa bớt một từ trước.",
   "cmd.pronounce.saveFailed": "Không thể lưu phát âm đó. Vui lòng thử lại sau.",

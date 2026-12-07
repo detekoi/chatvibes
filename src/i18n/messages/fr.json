@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Seul le diffuseur peut effacer tout le dictionnaire.",
   "cmd.pronounce.cleared": "Toutes les prononciations personnalisées ont été effacées. Celles par défaut restent actives.",
   "cmd.pronounce.clearFailed": "Impossible d'effacer le dictionnaire.",
-  "cmd.pronounce.badWord": "Ce mot ne peut pas être utilisé. Utilise des lettres, chiffres, apostrophes ou tirets, jusqu'à {max} caractères, et sans point.",
+  "cmd.pronounce.badWord": "Ce mot ne peut pas être utilisé. Utilise des lettres, des chiffres, des tirets bas, des apostrophes ou des traits d'union, jusqu'à {max} caractères, et sans point.",
   "cmd.pronounce.badSay": "La forme prononcée {reason}.",
   "cmd.pronounce.limitReached": "Cette chaîne a déjà atteint la limite de {max} prononciations personnalisées. Supprimes-en une d'abord.",
   "cmd.pronounce.saveFailed": "Impossible d'enregistrer cette prononciation. Réessaie dans un instant.",

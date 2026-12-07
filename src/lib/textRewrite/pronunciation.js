@@ -77,10 +77,12 @@ function entryAppliesTo(entry, locale) {
     return true;
 }
 
-// Letters and digits to start, then letters, digits, apostrophes, hyphens and
-// single spaces. Deliberately excludes "." because Firestore splits field paths
-// on it, and a key containing one would silently write to the wrong nesting.
-const MATCH_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}'\- ]*$/u;
+// Letters and digits to start, then letters, digits, underscores, apostrophes,
+// hyphens and single spaces. Deliberately excludes "." because Firestore splits
+// field paths on it, and a key containing one would silently write to the wrong
+// nesting. The underscore is there for viewer names such as "freddy_ric0": the
+// replace engine counts it as part of a word, so no shorter key matches them.
+const MATCH_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}_'\- ]*$/u;
 
 // C0 and C1 control characters. They are invalid input for a speech model and
 // have no sound, so they are removed.

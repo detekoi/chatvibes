@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Solo el streamer puede borrar todo el diccionario.",
   "cmd.pronounce.cleared": "Se borraron todas las pronunciaciones personalizadas. Las integradas siguen activas.",
   "cmd.pronounce.clearFailed": "No se pudo borrar el diccionario.",
-  "cmd.pronounce.badWord": "Esa palabra no se puede usar. Usa letras, números, apóstrofes o guiones, hasta {max} caracteres y sin puntos.",
+  "cmd.pronounce.badWord": "Esa palabra no se puede usar. Usa letras, dígitos, guiones bajos, apóstrofos o guiones, hasta {max} caracteres y sin puntos.",
   "cmd.pronounce.badSay": "La forma hablada {reason}.",
   "cmd.pronounce.limitReached": "Este canal ya tiene {max} pronunciaciones personalizadas. Elimina una primero.",
   "cmd.pronounce.saveFailed": "No se pudo guardar esa pronunciación. Vuelve a intentarlo en un momento.",

@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Vain striimaaja voi tyhjentää koko sanaston.",
   "cmd.pronounce.cleared": "Kaikki mukautetut ääntämykset tyhjennetty. Sisäänrakennetut ovat edelleen käytössä.",
   "cmd.pronounce.clearFailed": "Sanastoa ei voitu tyhjentää.",
-  "cmd.pronounce.badWord": "Tätä sanaa ei voi käyttää. Käytä kirjaimia, numeroita, heittomerkkejä tai yhdysmerkkejä (enintään {max} merkkiä), ei pisteitä.",
+  "cmd.pronounce.badWord": "Tuota sanaa ei voi käyttää. Käytä kirjaimia, numeroita, alaviivoja, heittomerkkejä tai väliviivoja, enintään {max} merkkiä, ilman pisteitä.",
   "cmd.pronounce.badSay": "Puhuttu muoto {reason}.",
   "cmd.pronounce.limitReached": "Tällä kanavalla on jo {max} mukautettua ääntämystä. Poista jokin ensin.",
   "cmd.pronounce.saveFailed": "Ääntämystä ei voitu tallentaa. Yritä pian uudelleen.",

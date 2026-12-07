@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Doar streamerul poate șterge întregul dicționar.",
   "cmd.pronounce.cleared": "Toate pronunțiile personalizate au fost șterse. Cele prestabilite sunt încă active.",
   "cmd.pronounce.clearFailed": "Dicționarul nu a putut fi șters.",
-  "cmd.pronounce.badWord": "Acel cuvânt nu poate fi folosit. Folosește litere, cifre, apostrofuri sau cratime, până la {max} caractere, și fără puncte.",
+  "cmd.pronounce.badWord": "Acel cuvânt nu poate fi folosit. Folosește litere, cifre, liniuțe de subliniere, apostrofuri sau cratime, până la {max} caractere și fără puncte.",
   "cmd.pronounce.badSay": "Forma rostită {reason}.",
   "cmd.pronounce.limitReached": "Acest canal are deja {max} pronunții personalizate. Șterge una mai întâi.",
   "cmd.pronounce.saveFailed": "Pronunția nu a putut fi salvată. Încearcă din nou în curând.",

@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Kun streameren kan rydde hele ordbogen.",
   "cmd.pronounce.cleared": "Alle brugerdefinerede udtaler er ryddet. Indbyggede er stadig aktive.",
   "cmd.pronounce.clearFailed": "Kunne ikke rydde ordbogen.",
-  "cmd.pronounce.badWord": "Det ord kan ikke bruges. Brug bogstaver, tal, apostroffer eller bindestreger, op til {max} tegn og ingen punktummer.",
+  "cmd.pronounce.badWord": "Det ord kan ikke bruges. Brug bogstaver, cifre, understregninger, apostroffer eller bindestreger, op til {max} tegn, og ingen punktummer.",
   "cmd.pronounce.badSay": "Udtaleformen {reason}.",
   "cmd.pronounce.limitReached": "Denne kanal har allerede {max} brugerdefinerede udtaler. Fjern en først.",
   "cmd.pronounce.saveFailed": "Kunne ikke gemme den udtale. Prøv igen om lidt.",

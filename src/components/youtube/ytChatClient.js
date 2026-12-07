@@ -8,7 +8,7 @@ import { getTtsState, getAllChannelConfigs, onYouTubeConfigChange } from '../tts
 import { dispatchYouTubeTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
 import { getTranslator, resolveChannelLocale } from '../../i18n/index.js';
-import { getPronunciationRules } from '../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { processYouTubeEmotes } from './ytEmoteProcessor.js';
 import { isYouTubeUserIgnored } from '../../lib/ignoreList.js';
 import { containsBannedWord } from '../../lib/bannedWords.js';
@@ -335,7 +335,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
     }
 
     const locale = resolveChannelLocale(ttsConfig);
-    const t = getTranslator(locale);
+    const t = withSpokenNames(getTranslator(locale), ttsConfig);
 
     // "!tts <text>" from YouTube. Twitch routes this through commandProcessor
     // to the say handler; YouTube has no command processing at all, so the one

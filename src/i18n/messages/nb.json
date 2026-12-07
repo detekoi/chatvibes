@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Bare streameren kan tømme hele ordlisten.",
   "cmd.pronounce.cleared": "Alle egendefinerte uttaler er slettet. Innebygde er fortsatt aktive.",
   "cmd.pronounce.clearFailed": "Kunne ikke tømme ordlisten.",
-  "cmd.pronounce.badWord": "Det ordet kan ikke brukes. Bruk bokstaver, tall, apostrofer eller bindestreker, opptil {max} tegn, og ingen punktum.",
+  "cmd.pronounce.badWord": "Det ordet kan ikke brukes. Bruk bokstaver, sifre, understreker, apostrofer eller bindestreker, opptil {max} tegn, og ingen punktum.",
   "cmd.pronounce.badSay": "Den uttalte formen {reason}.",
   "cmd.pronounce.limitReached": "Denne kanalen har allerede {max} egendefinerte uttaler. Fjern en først.",
   "cmd.pronounce.saveFailed": "Kunne ikke lagre den uttalen. Prøv igjen snart.",

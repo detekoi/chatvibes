@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Iba vysielateľ môže vymazať celý slovník.",
   "cmd.pronounce.cleared": "Všetky vlastné výslovnosti boli vymazané. Vstavané zostávajú aktívne.",
   "cmd.pronounce.clearFailed": "Slovník sa nepodarilo vymazať.",
-  "cmd.pronounce.badWord": "Toto slovo nemožno použiť. Použi písmená, číslice, apostrofy alebo spojovníky do {max} znakov a bez bodiek.",
+  "cmd.pronounce.badWord": "Toto slovo sa nedá použiť. Použi písmená, číslice, podčiarkovníky, apostrofy alebo spojovníky, do {max} znakov a žiadne bodky.",
   "cmd.pronounce.badSay": "Hovorená podoba {reason}.",
   "cmd.pronounce.limitReached": "Tento kanál už má {max} vlastných výslovností. Najprv nejakú odstráň.",
   "cmd.pronounce.saveFailed": "Túto výslovnosť sa nepodarilo uložiť. Skús to o chvíľu znova.",

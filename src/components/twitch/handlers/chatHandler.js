@@ -11,7 +11,7 @@ import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { getSharedSessionInfo } from '../eventUtils.js';
 import { isGeminiAvailable } from '../../../lib/emotes/index.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
-import { getPronunciationRules } from '../../../lib/textRewrite/pronunciation.js';
+import { getPronunciationRules, withSpokenNames } from '../../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale, getTranslator } from '../../../i18n/index.js';
 import { storeFragments } from '../redemptionFragmentCache.js';
 import { isTwitchUserIgnored } from '../../../lib/ignoreList.js';
@@ -228,7 +228,7 @@ export async function handleChatMessage(event, channelName) {
         if (!processedMessage) return false;
         const isSpotlight = type === 'spotlight';
         const text = isSpotlight
-            ? getTranslator(locale)('announce.spotlight', { user: displayName, message: processedMessage })
+            ? withSpokenNames(getTranslator(locale), ttsConfig)('announce.spotlight', { user: displayName, message: processedMessage })
             : processedMessage;
         const eventData = { text, user: username, userId, type, messageId: event.message_id, chatAtMs };
         // The card the browser source can show while the clip plays: the viewer's

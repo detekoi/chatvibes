@@ -204,7 +204,7 @@
   "cmd.pronounce.clearDenied": "Tüm sözlüğü yalnızca yayıncı temizleyebilir.",
   "cmd.pronounce.cleared": "Tüm özel telaffuzlar temizlendi. Varsayılanlar hâlâ devrede.",
   "cmd.pronounce.clearFailed": "Sözlük temizlenemedi.",
-  "cmd.pronounce.badWord": "Bu kelime kullanılamaz. Harf, rakam, kesme işareti veya tire kullanın; en fazla {max} karakter olmalı ve nokta içermemelidir.",
+  "cmd.pronounce.badWord": "Bu kelime kullanılamaz. En fazla {max} karakter uzunluğunda harf, rakam, alt çizgi, kesme işareti veya tire kullanın ve nokta kullanmayın.",
   "cmd.pronounce.badSay": "Okunuş biçimi {reason}.",
   "cmd.pronounce.limitReached": "Bu kanal zaten {max} özel telaffuza ulaştı. Önce birini silin.",
   "cmd.pronounce.saveFailed": "Bu telaffuz kaydedilemedi. Birazdan tekrar deneyin.",

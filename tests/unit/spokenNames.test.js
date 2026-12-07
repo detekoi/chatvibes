@@ -6,6 +6,7 @@
 import {
     withSpokenNames,
     getNamePronunciationRules,
+    normalizeMatchKey,
     _resetPronunciationMemo,
 } from '../../src/lib/textRewrite/pronunciation.js';
 import { getTranslator } from '../../src/i18n/index.js';
@@ -64,5 +65,34 @@ describe('withSpokenNames', () => {
 
     test('a disabled entry does nothing', () => {
         expect(getNamePronunciationRules(config({ gg: '' }))).toBeNull();
+    });
+});
+
+describe('a name with an underscore', () => {
+    test('normalizeMatchKey accepts it', () => {
+        expect(normalizeMatchKey('Freddy_Ric0')).toBe('freddy_ric0');
+    });
+
+    test('a key that starts with an underscore is still refused', () => {
+        expect(normalizeMatchKey('_freddy')).toBeNull();
+        expect(normalizeMatchKey('__name__')).toBeNull();
+    });
+
+    test('the entry changes the whole name', () => {
+        const spoken = withSpokenNames(t, config({ freddy_ric0: 'freddy rico' }));
+        expect(spoken('announce.follow', { user: 'Freddy_Ric0' })).toBe(t('announce.follow', { user: 'freddy rico' }));
+    });
+
+    test('a shorter key does not match inside the name', () => {
+        const spoken = withSpokenNames(t, config({ ric0: 'rico' }));
+        expect(spoken('announce.follow', { user: 'Freddy_Ric0' })).toBe(t('announce.follow', { user: 'Freddy_Ric0' }));
+    });
+});
+
+describe('spotlight', () => {
+    test('the name is rewritten and the message is not', () => {
+        const spoken = withSpokenNames(t, config({ freddyric0: 'freddyrico' }));
+        const text = spoken('announce.spotlight', { user: 'FreddyRic0', message: 'hi from FreddyRic0' });
+        expect(text).toBe(t('announce.spotlight', { user: 'freddyrico', message: 'hi from FreddyRic0' }));
     });
 });
