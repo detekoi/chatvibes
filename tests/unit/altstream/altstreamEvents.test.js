@@ -211,7 +211,7 @@ describe('the TTS reward', () => {
         expect(dispatchTtsEvent).not.toHaveBeenCalled();
         expect(enqueueMessage).toHaveBeenCalledWith(
             `#${CHANNEL_NAME}`,
-            '@ViewerOne, your message has 49 characters and the limit is 30. The bot refunded your points.'
+            '@ViewerOne, your message has 49 characters. The limit is 30. The bot refunded your points.'
         );
     });
 

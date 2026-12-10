@@ -245,7 +245,7 @@ describe('handleChannelPointsRedemption settlement', () => {
             expect(mockDispatchTtsEvent).not.toHaveBeenCalled();
             expect(mockEnqueueMessage).toHaveBeenCalledWith(
                 '#testchannel',
-                '@viewer, your message has 49 characters and the limit is 30. The bot refunded your points.'
+                '@viewer, your message has 49 characters. The limit is 30. The bot refunded your points.'
             );
         });
 

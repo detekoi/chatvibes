@@ -74,7 +74,7 @@ describe('!tts maxlength', () => {
     it.each([['19'], ['501'], ['0'], ['-50'], ['12.5'], ['abc'], ['1e2']])('refuses %s without writing', async (value) => {
         await maxLength.execute(context([value]));
         expect(setTtsStateFields).not.toHaveBeenCalled();
-        expect(reply()).toBe('Use a number from 20 to 500, or off.');
+        expect(reply()).toBe('Use a number from 20 to 500. To remove the limit, use off.');
     });
 
     it('refuses more than one word without writing', async () => {
