@@ -13,11 +13,35 @@ const GcpSeverityLookup = {
 
 const usePrettyPrint = config.app.nodeEnv === 'development' && config.app.prettyLog;
 
+/**
+ * The standard error serializer, without the request of an HTTP error.
+ *
+ * An axios error carries the request that failed: `config` has the headers
+ * and the body, and `request` is the socket request. The standard serializer
+ * copies both into the log line, so a failed Helix call wrote the
+ * `Authorization: Bearer` token of the broadcaster, and a failed token call
+ * wrote the client secret. Only the status and the body of the answer stay.
+ */
+export function serializeError(err) {
+  const out = pino.stdSerializers.err(err);
+  if (!out || typeof out !== 'object') return out;
+  if (err?.isAxiosError || 'config' in out || 'request' in out) {
+    delete out.config;
+    delete out.request;
+    if ('response' in out) {
+      out.response = err?.response
+        ? { status: err.response.status, data: err.response.data }
+        : undefined;
+    }
+  }
+  return out;
+}
+
 const commonOptions = {
   level: config.app.logLevel || 'info',
   // Standard serializers for errors, etc.
   serializers: {
-    err: pino.stdSerializers.err, // Standard error serializer
+    err: serializeError, // The standard error serializer, without request data
     req: pino.stdSerializers.req, // Standard request serializer
     res: pino.stdSerializers.res, // Standard response serializer
   },
