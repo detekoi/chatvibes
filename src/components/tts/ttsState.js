@@ -268,6 +268,33 @@ export async function getChannelTtsConfig(channelName) {
     return { voiceId, voiceStyle, voiceLanguage, speed, volume, pitch, emotion, style, languageBoost, voiceVolumes: voiceVolumes || {} };
 }
 
+/**
+ * Remove one field of a channel's config, so that it reads as unset.
+ * @param {string} channelName
+ * @param {string} key
+ * @returns {Promise<boolean>}
+ */
+export async function clearTtsStateField(channelName, key) {
+    const channelId = channelIdForWrite(channelName);
+    if (!channelId) return false;
+    const docRef = db.collection(TTS_CONFIG_COLLECTION).doc(channelId);
+    try {
+        await docRef.set({ [key]: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        logger.info(`[${channelName}] TTS state updated: ${key} removed`);
+        const currentConfig = channelConfigsCache.get(channelId);
+        if (currentConfig) {
+            const next = { ...DEFAULT_TTS_SETTINGS, ...currentConfig };
+            if (key in DEFAULT_TTS_SETTINGS) next[key] = DEFAULT_TTS_SETTINGS[key];
+            else delete next[key];
+            channelConfigsCache.set(channelId, next);
+        }
+        return true;
+    } catch (error) {
+        logger.error({ err: error, channel: channelName, key }, 'Failed to remove a TTS state field in Firestore.');
+        return false;
+    }
+}
+
 export async function setTtsState(channelName, key, value) {
     return setTtsStateFields(channelName, { [key]: value });
 }

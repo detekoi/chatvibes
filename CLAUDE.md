@@ -64,6 +64,7 @@ AltStream chat and events arrive from the same proxy as signed webhooks on `POST
 | `altstreamTtsRewardId` | unset | AltStream channels only: the ID of the TTS reward. The streamer makes it on AltStream and picks it in the dashboard. The Twitch reward fields do not apply there |
 | `readBotMessages` | unset | AltStream chat only: read the messages of other bots. Only `true` turns it on. The bot never reads its own messages |
 | `spotlightGuidance` | unset | Free text for the router (the model that picks the messages), at most `SPOTLIGHT.GUIDANCE_MAX` (300) characters. A preference only. An empty string clears it |
+| `maxMessageLength` | unset | The character limit of a viewer message, 20 to 500 (`MESSAGE_LENGTH` in `tts-config.json`). Read it with `messageLimitOf`. A value out of range reads as no limit |
 | `spotlightCard` | `false` | Shows a card in the browser source while a pick plays. Dashboard only |
 | `speakRedemptionEvents`, `mutedRewardIds` | — | Exclusion map keyed by reward ID; title is display only |
 | `announceUnfulfilledRedemptions` | `true` | Read as `!== false`. In this mode every `.update` is suppressed |
@@ -85,7 +86,7 @@ preferences. Details: `docs/channel-config.md`.
 `!tts` + `status`, `on|off`, `mode all|command|bits|highlight|spotlight`, `voices`, `voice <id>`, `emotion <e>` (old name: writes the style words of the emotion),
 `style <text|off>`, `speed <number|word>`, `pitch <number|word>`, `lang <l>`,
 `pause|resume`, `stop` (own message; mods any), `clear`, `ignore [add] <user>`, `ignore del [user]`,
-`<text>` (speak it). Mod only: `defaultlanguage <l>`, `defaultstyle <text|off>`, `spotlight <text|off>`, `tags off|on <tag|all>`,
+`<text>` (speak it). Mod only: `defaultlanguage <l>`, `defaultstyle <text|off>`, `spotlight <text|off>`, `maxlength <number|off>`, `tags off|on <tag|all>`,
 `pronounce <word> = <say>` and
 `pronounce list|remove|off|test|defaults`, `redeems mute|unmute <title>` and `redeems list|all`,
 `readcommands on|off`, `profanity block|allow|status`.
@@ -160,6 +161,11 @@ preferences. Details: `docs/channel-config.md`.
 - The bot settles each TTS reward redemption (`redemptionStatus.js`). Refuse or approve it on the
   unfulfilled `.add`, because Twitch refunds only an `UNFULFILLED` redemption. A moderator mute
   refunds and is never read.
+- The character limit (`src/lib/messageLength.js`) refuses a TTS reward only on the unfulfilled `.add`,
+  where a refund is possible, and counts the typed text. Every other message over the limit is cut,
+  never dropped, because bits cannot be refunded. The cut is the last step of `formatTtsText` and
+  counts the formatted text. Do not move it to `ttsQueue.enqueue`: there the words of the viewer are
+  inside a template. Pass `maxLength: messageLimitOf(ttsConfig)` at each new `formatTtsText` call.
 - Get the broadcaster token only through `getBroadcasterAccessToken`, which refreshes it. The token
   fields are written by the bot and by the dashboard (`functions/src/services/twitch.ts`). Change both
   together. Never log a token. The logger removes the request from an HTTP error (`serializeError`

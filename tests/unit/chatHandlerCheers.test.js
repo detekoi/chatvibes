@@ -74,6 +74,15 @@ describe('handleChatMessage: cheer messages', () => {
         expect(spoken()[0]).toMatchObject({ type: 'cheer_tts', text: 'great stream' });
     });
 
+    it('reads a cheer over the channel character limit cut short, because bits cannot be refunded', async () => {
+        getTtsState.mockResolvedValue({ ...baseConfig, maxMessageLength: 22 });
+        const event = cheer(100, 'Cheer100 the quick brown fox jumps over the lazy dog');
+        event.message.fragments[1].text = ' the quick brown fox jumps over the lazy dog';
+        await handleChatMessage(event, 'testchannel');
+        expect(spoken()).toHaveLength(1);
+        expect(spoken()[0]).toMatchObject({ type: 'cheer_tts', text: 'the quick brown fox' });
+    });
+
     it('reads a cheer message in all mode', async () => {
         getTtsState.mockResolvedValue({ ...baseConfig, mode: 'all' });
         await handleChatMessage(cheer(100), 'testchannel');

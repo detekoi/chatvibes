@@ -23,6 +23,7 @@ import { parseTtsCommandText, stripCommandPrefixFromFragments } from '../../lib/
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
+import { messageLimitOf } from '../../lib/messageLength.js';
 import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale, getTranslator } from '../../i18n/index.js';
 import { isIgnored } from '../../lib/ignoreList.js';
@@ -214,6 +215,7 @@ export async function handleAltStreamChat(event, { channelName, channelKey, logi
             channelEmoteMode,
             readFullUrls: ttsConfig.readFullUrls,
             pronunciationRules: getPronunciationRules(ttsConfig),
+            maxLength: messageLimitOf(ttsConfig),
             locale,
             emoteProcessor: processAltStreamEmotes,
         });

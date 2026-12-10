@@ -5,6 +5,7 @@ import logger from '../../../lib/logger.js';
 import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { getSharedSessionInfo } from '../eventUtils.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
+import { messageLimitOf } from '../../../lib/messageLength.js';
 import { emoteOffsetsToFragments } from '../../../lib/emoteOffsetsToFragments.js';
 import { getPronunciationRules, withSpokenNames } from '../../../lib/textRewrite/pronunciation.js';
 import { pronounService } from '../../../lib/pronounService.js';
@@ -209,6 +210,7 @@ export async function handleNotification(subscriptionType, event, channelName, t
                         channelEmoteMode: emoteMode,
                         readFullUrls: ttsConfig.readFullUrls || false,
                         pronunciationRules: getPronunciationRules(ttsConfig),
+                        maxLength: messageLimitOf(ttsConfig),
                         locale,
                     });
                     if (formattedMessage) {
@@ -383,6 +385,7 @@ export async function handleNotification(subscriptionType, event, channelName, t
                         channelEmoteMode: emoteMode,
                         readFullUrls: ttsConfig.readFullUrls || false,
                         pronunciationRules: getPronunciationRules(ttsConfig),
+                        maxLength: messageLimitOf(ttsConfig),
                         locale,
                     });
                     if (formattedMessage) {

@@ -9,6 +9,7 @@ import { replaceEmojisWithText, stripEmojis } from './emojiUtils.js';
 import { DEFAULT_LOCALE } from '../i18n/index.js';
 import { isGeminiAvailable, processMessageWithEmoteDescriptions } from './emotes/index.js';
 import { applyRewrites } from './textRewrite/replaceEngine.js';
+import { cutToLimit } from './messageLength.js';
 
 /**
  * Apply the full TTS text formatting pipeline to a message.
@@ -18,13 +19,18 @@ import { applyRewrites } from './textRewrite/replaceEngine.js';
  *   2. Process URLs (shorten to domain or pass through)
  *   3. Process Unicode emojis (describe or strip based on emoteMode)
  *   4. Expand pronunciation dictionary entries (LFG -> "lets fucking go")
+ *   5. Cut the result to the channel's character limit, if it has one
  *
  * Pronunciation runs last so it sees the final string exactly once: emote
  * descriptions and emoji names are generated English and should be expanded
  * too, and running before step 2 would expand acronyms inside hostnames and
  * hand corrupted URLs to processMessageUrls.
  *
- * The profanity filter is step 5 and deliberately lives in ttsQueue.enqueue
+ * The cut is here, and not in ttsQueue.enqueue, because only this function sees
+ * the viewer's words alone. In the queue they are inside a template ("X said:",
+ * an announcement), and the template must not be cut.
+ *
+ * The profanity filter comes after these steps and deliberately lives in ttsQueue.enqueue
  * instead. A viewer can override languageBoost for their own messages, and
  * that override is only resolved there — filtering here would apply the
  * channel's language to a viewer speaking another one.
@@ -43,12 +49,14 @@ import { applyRewrites } from './textRewrite/replaceEngine.js';
  *     labels, the emote descriptions Gemini generates, and the wrapper wording around
  *     both. Channel-level, not per-viewer: these are heard by everyone watching, and a
  *     viewer's own languageBoost override is only resolved later in ttsQueue.enqueue.
+ * @param {number|null} [options.maxLength=null] - The channel's character limit
+ *     (messageLimitOf(ttsConfig)), or null for none. Counts the formatted text.
  * @param {Function} [options.emoteProcessor] - Emote step override, same
  *     signature as processEmoteFragments. YouTube passes its own processor so
  *     both platforms share the rest of the pipeline rather than duplicating it.
  * @returns {Promise<string>} The processed TTS-ready text.
  */
-export async function formatTtsText(text, fragments, { emoteMode = 'read', channelEmoteMode = 'read', readFullUrls = false, pronunciationRules = null, locale = DEFAULT_LOCALE, emoteProcessor = processEmoteFragments } = {}) {
+export async function formatTtsText(text, fragments, { emoteMode = 'read', channelEmoteMode = 'read', readFullUrls = false, pronunciationRules = null, locale = DEFAULT_LOCALE, maxLength = null, emoteProcessor = processEmoteFragments } = {}) {
     // Step 1: Process emotes via fragment data
     let processed = await emoteProcessor(text, fragments, emoteMode, channelEmoteMode, locale);
 
@@ -65,7 +73,8 @@ export async function formatTtsText(text, fragments, { emoteMode = 'read', chann
         processed = applyRewrites(processed, pronunciationRules);
     }
 
-    return processed;
+    // Step 5: The channel's character limit
+    return cutToLimit(processed, maxLength);
 }
 
 /**

@@ -19,6 +19,7 @@ let dispatchTtsEvent;
 let removeChatClips;
 let settleRedemption;
 let isViewerGloballyOptedOut;
+let enqueueMessage;
 
 beforeEach(async () => {
     jest.resetModules();
@@ -27,6 +28,7 @@ beforeEach(async () => {
     removeChatClips = jest.fn().mockReturnValue({ queued: 0, generating: false, sent: 0 });
     settleRedemption = jest.fn().mockResolvedValue(true);
     isViewerGloballyOptedOut = jest.fn().mockResolvedValue(false);
+    enqueueMessage = jest.fn();
 
     jest.unstable_mockModule('../../../src/lib/logger.js', () => ({
         default: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -38,6 +40,7 @@ beforeEach(async () => {
         isViewerGloballyOptedOut,
     }));
     jest.unstable_mockModule('../../../src/lib/ttsDispatch.js', () => ({ dispatchTtsEvent }));
+    jest.unstable_mockModule('../../../src/lib/chatSender.js', () => ({ enqueueMessage }));
     jest.unstable_mockModule('../../../src/lib/emotes/index.js', () => ({
         isGeminiAvailable: () => false,
         processMessageWithEmoteDescriptions: jest.fn(),
@@ -199,6 +202,61 @@ describe('the TTS reward', () => {
         await events.handleAltStreamRedemption(redemption(over), channel);
         expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ redemptionId: '42', action: 'refund' }));
         expect(dispatchTtsEvent).not.toHaveBeenCalled();
+    });
+
+    it('is refunded over the channel character limit, with a reply in chat', async () => {
+        config.maxMessageLength = 30;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'word '.repeat(10) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ redemptionId: '42', action: 'refund' }));
+        expect(dispatchTtsEvent).not.toHaveBeenCalled();
+        expect(enqueueMessage).toHaveBeenCalledWith(
+            `#${CHANNEL_NAME}`,
+            '@ViewerOne, your message has 49 characters. The limit is 30. The bot refunded your points.'
+        );
+    });
+
+    it('gets the reply for the channel limit also when the message is over the fixed 500', async () => {
+        config.maxMessageLength = 500;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'x'.repeat(501) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).toHaveBeenCalledWith(`#${CHANNEL_NAME}`, expect.stringContaining('has 501 characters. The limit is 500.'));
+    });
+
+    it('is refunded without a reply over the fixed 500 when the channel has no limit', async () => {
+        await events.handleAltStreamRedemption(redemption({ userInput: 'x'.repeat(501) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).not.toHaveBeenCalled();
+    });
+
+    it('counts an emoji as one character, so 300 of them are read', async () => {
+        await events.handleAltStreamRedemption(redemption({ userInput: '😀'.repeat(300) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'fulfill' }));
+        expect(dispatchTtsEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('refunds a link in a message over the limit as a link, without a reply', async () => {
+        config.maxMessageLength = 30;
+        await events.handleAltStreamRedemption(redemption({ userInput: `see https://example.com ${'x'.repeat(40)}` }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).not.toHaveBeenCalled();
+    });
+
+    it('gets no chat reply when the refund failed, or for another refusal', async () => {
+        config.maxMessageLength = 30;
+        settleRedemption.mockResolvedValueOnce(false);
+        await events.handleAltStreamRedemption(redemption({ userInput: 'word '.repeat(10) }), channel);
+        await events.handleAltStreamRedemption(redemption({ id: 43, userInput: 'see https://example.com' }), channel);
+        expect(enqueueMessage).not.toHaveBeenCalled();
+        expect(dispatchTtsEvent).not.toHaveBeenCalled();
+    });
+
+    it('is cut, not dropped, when the streamer approved a message that is now over the limit', async () => {
+        config.channelPoints.skipQueue = false;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'the quick brown fox jumps over the lazy dog' }), channel);
+        config.maxMessageLength = 22;
+        await events.handleAltStreamRedemption(redemption({ status: 'fulfilled' }), channel);
+        expect(spoken()[0].text).toBe('the quick brown fox');
+        expect(settleRedemption).not.toHaveBeenCalled();
     });
 
     it('is refunded with the engine off', async () => {

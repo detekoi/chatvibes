@@ -21,6 +21,8 @@ import { removeChatClips } from '../tts/ttsQueue.js';
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
+import { messageLimitOf, messageLength, exceedsMessageLimit, REFUSAL_TOO_LONG } from '../../lib/messageLength.js';
+import { enqueueMessage } from '../../lib/chatSender.js';
 import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { getTranslator, resolveChannelLocale } from '../../i18n/index.js';
 import { isIgnored, getIgnoreEntry, canSelfUnignore } from '../../lib/ignoreList.js';
@@ -151,6 +153,7 @@ async function formatViewerText(message, ttsConfig, login, emoteMode) {
         channelEmoteMode,
         readFullUrls: ttsConfig.readFullUrls || false,
         pronunciationRules: getPronunciationRules(ttsConfig),
+        maxLength: messageLimitOf(ttsConfig),
         locale: resolveChannelLocale(ttsConfig),
         emoteProcessor: processAltStreamEmotes,
     });
@@ -365,18 +368,21 @@ export function readRedemption(event) {
 /**
  * Why a TTS reward redemption must not be read, or null when it may be. The
  * Twitch rules (redemptionHandler.ttsRedemptionRefusal), with a length check:
- * AltStream's input limit is not known.
+ * AltStream's input limit is not known. The length is the last check and counts
+ * code points, as the channel's own limit does (messageLength.js).
  */
+const REFUSAL_OVER_PLATFORM_CAP = 'Message is too long';
+
 export function altStreamRedemptionRefusal(ttsConfig, userId, userInput) {
     if (!ttsConfig.engineEnabled) return 'TTS is turned off';
     const entry = getIgnoreEntry(ttsConfig, PLATFORM_ALTSTREAM, userId);
     if (entry && !canSelfUnignore(entry)) return 'Viewer is muted in this channel';
     const message = (userInput || '').trim();
     if (!message) return 'Message is empty';
-    if (message.length > ALTSTREAM_MAX_MESSAGE_LENGTH) return 'Message is too long';
     const policy = ttsConfig.channelPoints?.contentPolicy || {};
     if (policy.blockLinks !== false && /\bhttps?:\/\//i.test(message)) return 'Message contains blocked link';
     if (containsBannedWord(message, policy.bannedWords)) return 'Message contains banned word';
+    if (messageLength(message) > ALTSTREAM_MAX_MESSAGE_LENGTH) return REFUSAL_OVER_PLATFORM_CAP;
     return null;
 }
 
@@ -413,10 +419,25 @@ async function handleTtsReward(r, ttsConfig, { channelName, channelKey, login })
 
     if (r.status === 'unfulfilled') {
         if (has(settledRedemptions, key)) return;
-        const refusal = altStreamRedemptionRefusal(ttsConfig, userId, r.userInput);
+        // The channel's character limit refuses only here, where a refund is
+        // possible. After the streamer fulfilled it, the message is cut instead.
+        // A message over the fixed 500 is also over every channel limit, and
+        // the viewer gets the reply for the channel limit.
+        let refusal = altStreamRedemptionRefusal(ttsConfig, userId, r.userInput);
+        if ((!refusal || refusal === REFUSAL_OVER_PLATFORM_CAP) && exceedsMessageLimit(ttsConfig, r.userInput)) {
+            refusal = REFUSAL_TOO_LONG;
+        }
         if (refusal) {
             logger.info({ channelName, user: userName, redemptionId: r.id, reason: refusal }, '[AltStream] Refusing TTS reward redemption - refunding');
-            await settle('refund');
+            const refunded = await settle('refund');
+            if (refunded && refusal === REFUSAL_TOO_LONG) {
+                const t = getTranslator(resolveChannelLocale(ttsConfig));
+                void enqueueMessage(`#${channelName}`, t('reward.tooLong', {
+                    user: userName,
+                    count: messageLength((r.userInput || '').trim()),
+                    max: messageLimitOf(ttsConfig),
+                }));
+            }
             return;
         }
         if (ttsConfig.channelPoints?.skipQueue !== false) {

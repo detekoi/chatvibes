@@ -961,7 +961,7 @@ describe('notificationHandler', () => {
                 watch_streak: { streak_count: 4 },
                 message: { text: 'https://twitch.tv/somechannel', fragments: [{ type: 'text', text: 'https://twitch.tv/somechannel' }] }
             };
-            const ttsConfig = { emoteMode: 'skip', readFullUrls: true, engineEnabled: true };
+            const ttsConfig = { emoteMode: 'skip', readFullUrls: true, engineEnabled: true, maxMessageLength: 80 };
 
             await handleNotification(WATCH_STREAK_TYPE, event, 'testchannel', ttsConfig);
 
@@ -978,6 +978,8 @@ describe('notificationHandler', () => {
                     // Channel-level, so emoji labels and emote descriptions come
                     // out in the channel's language rather than the viewer's.
                     locale: 'en',
+                    // The channel's character limit, which cuts the viewer's words.
+                    maxLength: 80,
                 }
             );
             expect(mockDispatchTtsEvent).toHaveBeenCalledWith(

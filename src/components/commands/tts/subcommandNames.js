@@ -61,6 +61,7 @@ export const TTS_SUBCOMMAND_NAMES = new Set([
     'readcommands',
     'chatcommands',
     'spotlight',
+    'maxlength',
 ]);
 
 /**
