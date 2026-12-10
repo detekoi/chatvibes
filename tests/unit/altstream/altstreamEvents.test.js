@@ -215,6 +215,32 @@ describe('the TTS reward', () => {
         );
     });
 
+    it('gets the reply for the channel limit also when the message is over the fixed 500', async () => {
+        config.maxMessageLength = 500;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'x'.repeat(501) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).toHaveBeenCalledWith(`#${CHANNEL_NAME}`, expect.stringContaining('has 501 characters. The limit is 500.'));
+    });
+
+    it('is refunded without a reply over the fixed 500 when the channel has no limit', async () => {
+        await events.handleAltStreamRedemption(redemption({ userInput: 'x'.repeat(501) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).not.toHaveBeenCalled();
+    });
+
+    it('counts an emoji as one character, so 300 of them are read', async () => {
+        await events.handleAltStreamRedemption(redemption({ userInput: '😀'.repeat(300) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'fulfill' }));
+        expect(dispatchTtsEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('refunds a link in a message over the limit as a link, without a reply', async () => {
+        config.maxMessageLength = 30;
+        await events.handleAltStreamRedemption(redemption({ userInput: `see https://example.com ${'x'.repeat(40)}` }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ action: 'refund' }));
+        expect(enqueueMessage).not.toHaveBeenCalled();
+    });
+
     it('gets no chat reply when the refund failed, or for another refusal', async () => {
         config.maxMessageLength = 30;
         settleRedemption.mockResolvedValueOnce(false);
