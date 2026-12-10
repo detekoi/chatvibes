@@ -247,6 +247,15 @@ redemptions, so it never refunded anything.
   `stopRewardSkippingQueue` once per process, so the next redemption can be refunded.
 - If the bot does not run, redemptions wait in the queue of the streamer, who can approve or refund
   them by hand. Before this change, they were lost.
+- The settle calls use the user token of the broadcaster, which lives about four hours.
+  `broadcasterToken.js` refreshes it when it has less than five minutes left, and
+  `redemptionStatus.js` refreshes it and tries one more time after a `401`. The bot writes the same
+  fields as the dashboard (`getValidTwitchTokenForUser` in `chatvibes-web-ui`): the two tokens in
+  `users/<id>/private/oauth` and `twitchAccessTokenExpiresAt` in `managedChannels/<id>`. Change both
+  together. Before the bot refreshed the token, 59 of 60 settle calls failed with `401`, because the
+  token was valid only shortly after the streamer opened the dashboard.
+- The bot sets `needsTwitchReAuth` only when Twitch refuses the refresh token (`400` or `401`), and
+  not if another process stored a newer refresh token at the same moment. A timeout does not set it.
 
 ## The TTS reward on AltStream (`altstream/ttsReward.js`, `altstream/events.js`)
 

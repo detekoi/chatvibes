@@ -160,6 +160,10 @@ preferences. Details: `docs/channel-config.md`.
 - The bot settles each TTS reward redemption (`redemptionStatus.js`). Refuse or approve it on the
   unfulfilled `.add`, because Twitch refunds only an `UNFULFILLED` redemption. A moderator mute
   refunds and is never read.
+- Get the broadcaster token only through `getBroadcasterAccessToken`, which refreshes it. The token
+  fields are written by the bot and by the dashboard (`functions/src/services/twitch.ts`). Change both
+  together. Never log a token. The logger removes the request from an HTTP error (`serializeError`
+  in `src/lib/logger.js`), because the request has the token. Do not log `error.config` by hand.
 
 **Keys** — `docs/channel-config.md`
 - Every channel- or viewer-scoped record is keyed by the immutable account ID, never the login. A Twitch ID
@@ -254,5 +258,5 @@ preferences. Details: `docs/channel-config.md`.
 
 ## Operations
 
-Cloud Run (`chatvibestts`, `us-central1`) runs at `LOG_LEVEL=info`, and most silent branches log
+Cloud Run (service `chatvibes-tts-service`, project `chatvibestts`, `us-central1`) runs at `LOG_LEVEL=info`, and most silent branches log
 at `debug` — an absent log line is not evidence that nothing happened.
