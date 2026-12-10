@@ -78,6 +78,10 @@ export const TTS_SPEED_DEFAULT = ttsConfig.SPEED.DEFAULT;
 // The longest spotlight guidance a channel can store, after trimming.
 export const SPOTLIGHT_GUIDANCE_MAX = ttsConfig.SPOTLIGHT.GUIDANCE_MAX;
 
+// The range of `maxMessageLength`, the channel's character limit for a viewer message.
+export const MESSAGE_LENGTH_MIN = ttsConfig.MESSAGE_LENGTH.MIN;
+export const MESSAGE_LENGTH_MAX = ttsConfig.MESSAGE_LENGTH.MAX;
+
 // The languages a channel or viewer can choose (40). The value gives the speech model a
 // hint, sets the default announcement language and selects the profanity list.
 export const VALID_LANGUAGE_BOOSTS = ttsConfig.VALID_LANGUAGE_BOOSTS;

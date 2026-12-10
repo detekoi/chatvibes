@@ -220,6 +220,40 @@ In the default mode **every** `.update` is suppressed, rather than relying on th
 guard: that map is per-instance with a 15 minute TTL, so an approval arriving an hour later on
 another Cloud Run instance would announce a second time.
 
+## The character limit (`maxMessageLength`, `src/lib/messageLength.js`)
+
+A streamer can set a limit of 20 to 500 characters for a viewer message, from the dashboard or with
+`!tts maxlength <number|off>`. The field is unset by default, and `off` removes it. A stored value
+out of range reads as no limit (`messageLimitOf`).
+
+A per-reward `minChars` and `maxChars` existed until 2025-10-31 in `channelPoints.contentPolicy`.
+Old documents can still hold those fields. Nothing reads them.
+
+What happens to a message over the limit depends on whether a refund is possible:
+
+- A TTS reward on the unfulfilled `.add` (Twitch) or the unfulfilled `redemption` event (AltStream)
+  is refused and refunded. The check counts the text that the viewer typed, in code points and
+  without the spaces around it, so that the number agrees with the input box of the reward. After a
+  refund that worked, the bot tells the viewer in chat (`reward.tooLong`). It is the only refusal
+  with a reply, because the viewer can make the message shorter and redeem again. If the refund
+  failed, the bot sends no reply and reads nothing. The redemption then stays in the queue of the
+  streamer.
+- Every other message is read cut short: chat, `!tts <text>`, a highlight, a spotlight pick, a
+  cheer, a Super Chat, and the viewer message of a resub, a tip or a redemption announcement. Bits
+  cannot be refunded, so a cheer is never dropped for its length.
+- A TTS reward that cannot be refunded any more is also cut: a fulfilled `.add` from a reward that
+  still skips the queue, and an approval by the streamer after the limit changed.
+
+The cut is the last step of `formatTtsText` (`maxLength`). It counts the formatted text, which is
+the text that is spoken: an emote can be a description there, and a URL can be only its domain. So
+a reward message under the limit as typed can still be cut after formatting. The cut ends at the
+last whole word that fits. If the last space is in the first half of the text, the cut is at the
+limit. The cut is not in `ttsQueue.enqueue`, because there the words of the viewer are inside a
+template such as "{user} said:", and the template must stay whole.
+
+`!tts maxlength <number>` also calls `stopRewardSkippingQueue`, so that an old Twitch reward can be
+refunded from its next redemption.
+
 ## The TTS reward: who settles a redemption (`redemptionHandler.js`, `redemptionStatus.js`)
 
 Twitch lets an app change a redemption only while it is `UNFULFILLED`, and only for a reward that
@@ -247,6 +281,8 @@ redemptions, so it never refunded anything.
   `stopRewardSkippingQueue` once per process, so the next redemption can be refunded.
 - If the bot does not run, redemptions wait in the queue of the streamer, who can approve or refund
   them by hand. Before this change, they were lost.
+- The character limit (`maxMessageLength`) is one more refusal, but only on the unfulfilled `.add`.
+  See "The character limit" below.
 - The settle calls use the user token of the broadcaster, which lives about four hours.
   `broadcasterToken.js` refreshes it when it has less than five minutes left, and
   `redemptionStatus.js` refreshes it and tries one more time after a `401`. The bot writes the same
@@ -263,7 +299,7 @@ AltStream has no API that creates a reward. The streamer makes it on AltStream a
 The dashboard stores its ID as `altstreamTtsRewardId`, on the config document and in `channelPoints`. The
 Twitch reward fields do not apply to an AltStream channel.
 
-- On an unfulfilled `redemption` event, a refusal refunds the redemption. The refusals are the Twitch ones, plus a message that is too long.
+- On an unfulfilled `redemption` event, a refusal refunds the redemption. The refusals are the Twitch ones, plus a message over 500 characters and a message over the channel's character limit.
 - A clean redemption with `channelPoints.skipQueue` not `false` is fulfilled and then read. A failed fulfill
   does not stop the message, because the viewer paid. With `skipQueue` off, the redemption waits for the streamer.
 - A refusal after the streamer fulfilled the redemption cannot be refunded. It only keeps the message silent.

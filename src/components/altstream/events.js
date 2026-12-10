@@ -21,6 +21,8 @@ import { removeChatClips } from '../tts/ttsQueue.js';
 import { getTtsState, getUserEmoteModePreference, isViewerGloballyOptedOut } from '../tts/ttsState.js';
 import { dispatchTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
+import { messageLimitOf, messageLength, exceedsMessageLimit, REFUSAL_TOO_LONG } from '../../lib/messageLength.js';
+import { enqueueMessage } from '../../lib/chatSender.js';
 import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { getTranslator, resolveChannelLocale } from '../../i18n/index.js';
 import { isIgnored, getIgnoreEntry, canSelfUnignore } from '../../lib/ignoreList.js';
@@ -151,6 +153,7 @@ async function formatViewerText(message, ttsConfig, login, emoteMode) {
         channelEmoteMode,
         readFullUrls: ttsConfig.readFullUrls || false,
         pronunciationRules: getPronunciationRules(ttsConfig),
+        maxLength: messageLimitOf(ttsConfig),
         locale: resolveChannelLocale(ttsConfig),
         emoteProcessor: processAltStreamEmotes,
     });
@@ -413,10 +416,21 @@ async function handleTtsReward(r, ttsConfig, { channelName, channelKey, login })
 
     if (r.status === 'unfulfilled') {
         if (has(settledRedemptions, key)) return;
-        const refusal = altStreamRedemptionRefusal(ttsConfig, userId, r.userInput);
+        // The channel's character limit refuses only here, where a refund is
+        // possible. After the streamer fulfilled it, the message is cut instead.
+        const refusal = altStreamRedemptionRefusal(ttsConfig, userId, r.userInput)
+            || (exceedsMessageLimit(ttsConfig, r.userInput) ? REFUSAL_TOO_LONG : null);
         if (refusal) {
             logger.info({ channelName, user: userName, redemptionId: r.id, reason: refusal }, '[AltStream] Refusing TTS reward redemption - refunding');
-            await settle('refund');
+            const refunded = await settle('refund');
+            if (refunded && refusal === REFUSAL_TOO_LONG) {
+                const t = getTranslator(resolveChannelLocale(ttsConfig));
+                void enqueueMessage(`#${channelName}`, t('reward.tooLong', {
+                    user: userName,
+                    count: messageLength((r.userInput || '').trim()),
+                    max: messageLimitOf(ttsConfig),
+                }));
+            }
             return;
         }
         if (ttsConfig.channelPoints?.skipQueue !== false) {

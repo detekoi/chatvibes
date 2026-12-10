@@ -19,6 +19,7 @@ let dispatchTtsEvent;
 let removeChatClips;
 let settleRedemption;
 let isViewerGloballyOptedOut;
+let enqueueMessage;
 
 beforeEach(async () => {
     jest.resetModules();
@@ -27,6 +28,7 @@ beforeEach(async () => {
     removeChatClips = jest.fn().mockReturnValue({ queued: 0, generating: false, sent: 0 });
     settleRedemption = jest.fn().mockResolvedValue(true);
     isViewerGloballyOptedOut = jest.fn().mockResolvedValue(false);
+    enqueueMessage = jest.fn();
 
     jest.unstable_mockModule('../../../src/lib/logger.js', () => ({
         default: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -38,6 +40,7 @@ beforeEach(async () => {
         isViewerGloballyOptedOut,
     }));
     jest.unstable_mockModule('../../../src/lib/ttsDispatch.js', () => ({ dispatchTtsEvent }));
+    jest.unstable_mockModule('../../../src/lib/chatSender.js', () => ({ enqueueMessage }));
     jest.unstable_mockModule('../../../src/lib/emotes/index.js', () => ({
         isGeminiAvailable: () => false,
         processMessageWithEmoteDescriptions: jest.fn(),
@@ -199,6 +202,35 @@ describe('the TTS reward', () => {
         await events.handleAltStreamRedemption(redemption(over), channel);
         expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ redemptionId: '42', action: 'refund' }));
         expect(dispatchTtsEvent).not.toHaveBeenCalled();
+    });
+
+    it('is refunded over the channel character limit, with a reply in chat', async () => {
+        config.maxMessageLength = 30;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'word '.repeat(10) }), channel);
+        expect(settleRedemption).toHaveBeenCalledWith(expect.objectContaining({ redemptionId: '42', action: 'refund' }));
+        expect(dispatchTtsEvent).not.toHaveBeenCalled();
+        expect(enqueueMessage).toHaveBeenCalledWith(
+            `#${CHANNEL_NAME}`,
+            '@ViewerOne, your message has 49 characters and the limit is 30. The bot refunded your points.'
+        );
+    });
+
+    it('gets no chat reply when the refund failed, or for another refusal', async () => {
+        config.maxMessageLength = 30;
+        settleRedemption.mockResolvedValueOnce(false);
+        await events.handleAltStreamRedemption(redemption({ userInput: 'word '.repeat(10) }), channel);
+        await events.handleAltStreamRedemption(redemption({ id: 43, userInput: 'see https://example.com' }), channel);
+        expect(enqueueMessage).not.toHaveBeenCalled();
+        expect(dispatchTtsEvent).not.toHaveBeenCalled();
+    });
+
+    it('is cut, not dropped, when the streamer approved a message that is now over the limit', async () => {
+        config.channelPoints.skipQueue = false;
+        await events.handleAltStreamRedemption(redemption({ userInput: 'the quick brown fox jumps over the lazy dog' }), channel);
+        config.maxMessageLength = 22;
+        await events.handleAltStreamRedemption(redemption({ status: 'fulfilled' }), channel);
+        expect(spoken()[0].text).toBe('the quick brown fox');
+        expect(settleRedemption).not.toHaveBeenCalled();
     });
 
     it('is refunded with the engine off', async () => {

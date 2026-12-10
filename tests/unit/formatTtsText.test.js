@@ -314,4 +314,22 @@ describe('formatTtsText', () => {
             expect(result).toBe('hello');
         });
     });
+
+    describe('the character limit', () => {
+        test('cuts the formatted text at the last whole word that fits', async () => {
+            const { formatTtsText } = await loadModule();
+
+            const result = await formatTtsText('the quick brown fox jumps over', null, { maxLength: 22 });
+
+            expect(result).toBe('the quick brown fox');
+        });
+
+        test('leaves a text that fits, and every text when there is no limit', async () => {
+            const { formatTtsText } = await loadModule();
+
+            expect(await formatTtsText('hello there', null, { maxLength: 20 })).toBe('hello there');
+            expect(await formatTtsText('x'.repeat(600), null, { maxLength: null })).toBe('x'.repeat(600));
+            expect(await formatTtsText('x'.repeat(600), null, {})).toBe('x'.repeat(600));
+        });
+    });
 });

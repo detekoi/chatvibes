@@ -333,6 +333,17 @@ All TTS commands start with `!tts` (for example, `!tts status`). You can also re
       * `!tts spotlight` (shows the current text)
   * Dashboard: The dashboard has the same text box. It also has a switch that shows a card in the OBS browser source while the bot reads a pick. The card has the name of the viewer and the message. Refresh an OBS browser source that was already open before you turn the card on. The dashboard also lists the latest picks, with the reason for each one.
 
+**`!tts maxlength <number|off>`**
+
+  * **Description:** Sets a character limit for the messages that the bot reads. The limit is a number from 20 to 500. If a Channel Points TTS message is over the limit, the bot does not read it, refunds the points, and tells the viewer in chat. The bot reads every other message up to the limit and stops at the last whole word. This includes chat, `!tts <message>` and cheers. Bits cannot be refunded, so the bot never skips a cheer for its length.
+      * `off`: Removes the limit.
+      * No value: Shows the current limit.
+  * **Permission:** Moderator
+  * **Usage:**
+      * `!tts maxlength 150`
+      * `!tts maxlength off`
+      * `!tts maxlength` (shows the current limit)
+
 **`!tts permission [everyone|all|mods]`**
 
   * **Description:** Filters who can trigger TTS when the bot is in `all` or `spotlight` mode.

@@ -72,3 +72,10 @@ These cases are not covered:
 - YouTube chat sends no removals.
 
 Log key: `CHAT_REMOVAL`, at info when something was removed, with counts and no chat text. `tests/unit/ttsQueueChatRemoval.test.js` pins the behavior.
+
+## The character limit
+
+A channel can set `maxMessageLength`. Chat speech over the limit is read cut short, in every mode
+and on every platform. A cheer is also cut and never dropped, because bits cannot be refunded.
+Only the TTS reward is refused and refunded. The rules are in `docs/channel-config.md`, "The
+character limit".

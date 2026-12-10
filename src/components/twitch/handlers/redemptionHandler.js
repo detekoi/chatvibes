@@ -15,6 +15,8 @@ import { containsBannedWord } from '../../../lib/bannedWords.js';
 import { isRewardMuted } from '../../../lib/rewardMuteList.js';
 import { getTranslator, resolveChannelLocale } from '../../../i18n/index.js';
 import { setRedemptionStatus, stopRewardSkippingQueue } from '../redemptionStatus.js';
+import { messageLimitOf, messageLength, exceedsMessageLimit, REFUSAL_TOO_LONG } from '../../../lib/messageLength.js';
+import { enqueueMessage } from '../../../lib/chatSender.js';
 
 // Redemption IDs already announced, so a redemption can't be announced twice.
 // Twitch's docs don't state whether an auto-fulfilled (skip-queue) redemption also
@@ -108,10 +110,24 @@ export async function handleChannelPointsRedemption(subscriptionType, event) {
     // the bot change a redemption only while it is UNFULFILLED. Everything that
     // would refuse the message is decided here, and a refusal is a refund.
     if (isAdd && status === 'unfulfilled') {
-        const refusal = ttsRedemptionRefusal(ttsConfig, userId, userInput);
+        // The character limit refuses only here, where a refund is possible. On
+        // the later paths the message is cut instead (formatTtsText), because
+        // the points are already spent.
+        const refusal = ttsRedemptionRefusal(ttsConfig, userId, userInput)
+            || (exceedsMessageLimit(ttsConfig, userInput) ? REFUSAL_TOO_LONG : null);
         if (refusal) {
             logger.info({ channelLogin, userName, redemptionId, reason: refusal }, 'Refusing Channel Points TTS redemption - refunding');
-            await setRedemptionStatus({ ...settle, status: 'CANCELED', reason: refusal });
+            const refunded = await setRedemptionStatus({ ...settle, status: 'CANCELED', reason: refusal });
+            // Only the length gets a reply: the viewer can fix it and redeem again.
+            // No reply when the refund failed, because the points did not return.
+            if (refunded && refusal === REFUSAL_TOO_LONG) {
+                const t = getTranslator(resolveChannelLocale(ttsConfig));
+                void enqueueMessage(`#${channelLogin}`, t('reward.tooLong', {
+                    user: userName,
+                    count: messageLength((userInput || '').trim()),
+                    max: messageLimitOf(ttsConfig),
+                }));
+            }
             return;
         }
 
@@ -352,6 +368,7 @@ export async function handleRedemptionAnnouncement(subscriptionType, event, chan
                 channelEmoteMode: emoteMode,
                 readFullUrls: ttsConfig.readFullUrls || false,
                 pronunciationRules: getPronunciationRules(ttsConfig),
+                maxLength: messageLimitOf(ttsConfig),
                 locale,
             });
             if (formattedInput) {
@@ -383,7 +400,8 @@ export async function handleRedemptionAnnouncement(subscriptionType, event, chan
 
 /**
  * Why the content policy refuses a TTS reward message, or null when it passes.
- * Twitch caps reward input at 500 characters, so there is no length check.
+ * The channel's character limit is not part of it: see exceedsMessageLimit at
+ * the unfulfilled .add in handleChannelPointsRedemption.
  * @returns {string|null}
  */
 function contentPolicyRefusal(ttsConfig, userInput) {
@@ -434,6 +452,7 @@ async function speakTtsRedemption(channelLogin, userInput, userName, ttsConfig, 
         channelEmoteMode,
         readFullUrls: ttsConfig.readFullUrls || false,
         pronunciationRules: getPronunciationRules(ttsConfig),
+        maxLength: messageLimitOf(ttsConfig),
         locale,
     });
 

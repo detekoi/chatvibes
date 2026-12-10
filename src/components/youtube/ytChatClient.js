@@ -7,6 +7,7 @@ import logger from '../../lib/logger.js';
 import { getTtsState, getAllChannelConfigs, onYouTubeConfigChange } from '../tts/ttsState.js';
 import { dispatchYouTubeTtsEvent } from '../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../lib/formatTtsText.js';
+import { messageLimitOf } from '../../lib/messageLength.js';
 import { getTranslator, resolveChannelLocale } from '../../i18n/index.js';
 import { getPronunciationRules, withSpokenNames } from '../../lib/textRewrite/pronunciation.js';
 import { processYouTubeEmotes } from './ytEmoteProcessor.js';
@@ -384,6 +385,7 @@ export async function handleYouTubeChatMessage(channelId, msg) {
         channelEmoteMode: emoteMode,
         readFullUrls: ttsConfig.readFullUrls,
         pronunciationRules: getPronunciationRules(ttsConfig),
+        maxLength: messageLimitOf(ttsConfig),
         locale,
         emoteProcessor: processYouTubeEmotes,
     });

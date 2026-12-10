@@ -11,6 +11,7 @@ import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { getSharedSessionInfo } from '../eventUtils.js';
 import { isGeminiAvailable } from '../../../lib/emotes/index.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
+import { messageLimitOf } from '../../../lib/messageLength.js';
 import { getPronunciationRules, withSpokenNames } from '../../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale, getTranslator } from '../../../i18n/index.js';
 import { storeFragments } from '../redemptionFragmentCache.js';
@@ -223,6 +224,7 @@ export async function handleChatMessage(event, channelName) {
             channelEmoteMode,
             readFullUrls: ttsConfig.readFullUrls,
             pronunciationRules: getPronunciationRules(ttsConfig),
+            maxLength: messageLimitOf(ttsConfig),
             locale,
         });
         if (!processedMessage) return false;

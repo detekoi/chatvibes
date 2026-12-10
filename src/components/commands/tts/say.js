@@ -3,6 +3,7 @@ import { getTtsState, isViewerGloballyOptedOut } from '../../tts/ttsState.js';
 import { enqueueMessage } from '../../../lib/chatSender.js';
 import { dispatchTtsEvent } from '../../../lib/ttsDispatch.js';
 import { formatTtsText } from '../../../lib/formatTtsText.js';
+import { messageLimitOf } from '../../../lib/messageLength.js';
 import { getPronunciationRules } from '../../../lib/textRewrite/pronunciation.js';
 import { resolveChannelLocale } from '../../../i18n/index.js';
 import { hasPermissionLevel, mapPermissionLevel } from '../../../lib/permissions.js';
@@ -82,6 +83,7 @@ export default {
             channelEmoteMode: eventData.channelEmoteMode || 'read',
             readFullUrls: ttsConfig.readFullUrls,
             pronunciationRules: getPronunciationRules(ttsConfig),
+            maxLength: messageLimitOf(ttsConfig),
             locale,
             // AltStream passes its own emote step; undefined keeps the Twitch one.
             emoteProcessor: eventData.emoteProcessor,

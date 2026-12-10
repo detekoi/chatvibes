@@ -63,6 +63,12 @@ jest.unstable_mockModule('../../src/lib/formatTtsText.js', () => ({
     formatTtsText: mockFormatTtsText
 }));
 
+// The chat reply for a TTS reward that is over the channel's character limit.
+const mockEnqueueMessage = jest.fn();
+jest.unstable_mockModule('../../src/lib/chatSender.js', () => ({
+    enqueueMessage: mockEnqueueMessage,
+}));
+
 // Mock redemptionFragmentCache
 const mockConsumeFragments = jest.fn().mockReturnValue(null);
 jest.unstable_mockModule('../../src/components/twitch/redemptionFragmentCache.js', () => ({
@@ -225,6 +231,66 @@ describe('handleChannelPointsRedemption settlement', () => {
 
             expect(statusCalls()).toEqual([['CANCELED', 'Message contains blocked link']]);
             expect(mockAddRedemption).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the channel character limit', () => {
+        const long = 'word '.repeat(10).trim(); // 49 characters
+
+        it('refunds a message over the limit, reads nothing, and tells the viewer in chat', async () => {
+            withConfig({ maxMessageLength: 30 });
+            await handleChannelPointsRedemption(ADD, redemption({ user_input: long }));
+
+            expect(statusCalls()).toEqual([['CANCELED', 'Message is over the channel limit']]);
+            expect(mockDispatchTtsEvent).not.toHaveBeenCalled();
+            expect(mockEnqueueMessage).toHaveBeenCalledWith(
+                '#testchannel',
+                '@viewer, your message has 49 characters and the limit is 30. The bot refunded your points.'
+            );
+        });
+
+        it('refunds it also when approval is manual', async () => {
+            withConfig({ maxMessageLength: 30, channelPoints: { ...baseConfig.channelPoints, skipQueue: false } });
+            await handleChannelPointsRedemption(ADD, redemption({ user_input: long }));
+
+            expect(statusCalls()).toEqual([['CANCELED', 'Message is over the channel limit']]);
+            expect(mockAddRedemption).not.toHaveBeenCalled();
+        });
+
+        it('says nothing in chat when Twitch refused the refund, and still reads nothing', async () => {
+            withConfig({ maxMessageLength: 30 });
+            mockSetRedemptionStatus.mockResolvedValueOnce(false);
+            await handleChannelPointsRedemption(ADD, redemption({ user_input: long }));
+
+            expect(mockEnqueueMessage).not.toHaveBeenCalled();
+            expect(mockDispatchTtsEvent).not.toHaveBeenCalled();
+        });
+
+        it('reads a message at the limit, counted without the spaces around it', async () => {
+            withConfig({ maxMessageLength: 49 });
+            await handleChannelPointsRedemption(ADD, redemption({ user_input: `  ${long}  ` }));
+
+            expect(statusCalls()).toEqual([['FULFILLED', 'approved automatically']]);
+            expect(mockDispatchTtsEvent).toHaveBeenCalledTimes(1);
+            expect(mockEnqueueMessage).not.toHaveBeenCalled();
+        });
+
+        it('sends no chat reply for the other refusals', async () => {
+            withConfig({ maxMessageLength: 30 });
+            await handleChannelPointsRedemption(ADD, redemption({ user_input: 'see https://example.com' }));
+
+            expect(statusCalls()).toEqual([['CANCELED', 'Message contains blocked link']]);
+            expect(mockEnqueueMessage).not.toHaveBeenCalled();
+        });
+
+        it('passes the limit to the formatter, which cuts a message that cannot be refunded', async () => {
+            withConfig({ maxMessageLength: 30 });
+            await handleChannelPointsRedemption(ADD, redemption({ status: 'fulfilled', user_input: long }));
+
+            expect(mockSetRedemptionStatus).not.toHaveBeenCalled();
+            expect(mockFormatTtsText).toHaveBeenCalledWith(long, null, expect.objectContaining({ maxLength: 30 }));
+            expect(mockDispatchTtsEvent).toHaveBeenCalledTimes(1);
+            expect(mockEnqueueMessage).not.toHaveBeenCalled();
         });
     });
 
