@@ -8,7 +8,8 @@
 // dashboard therefore creates the TTS reward with the queue on, and the bot
 // approves or cancels each redemption itself (see handleChannelPointsRedemption).
 //
-// These calls use the broadcaster's own token (channel:manage:redemptions). Kept
+// These calls use the broadcaster's own token (channel:manage:redemptions), which
+// broadcasterToken.js keeps fresh. Kept
 // apart from the handler so that tests can replace them without the network.
 import axios from 'axios';
 import logger from '../../lib/logger.js';
@@ -17,14 +18,34 @@ import { getClientId } from './tokenManager.js';
 
 const HELIX = 'https://api.twitch.tv/helix/channel_points/custom_rewards';
 
-async function helixHeaders(broadcasterId, channelLogin) {
-    const token = await getBroadcasterAccessToken(broadcasterId, channelLogin);
+async function helixHeaders(broadcasterId, channelLogin, { forceRefresh = false } = {}) {
+    const token = await getBroadcasterAccessToken(broadcasterId, channelLogin, { forceRefresh });
     if (!token) return null;
     return {
         'Authorization': `Bearer ${token}`,
         'Client-ID': await getClientId(),
         'Content-Type': 'application/json',
     };
+}
+
+/**
+ * PATCH with the broadcaster token. A 401 means that Twitch no longer accepts
+ * the stored token, so the token is refreshed and the call is made one more time.
+ * @returns {Promise<boolean>} False when no token is available. Throws on a Helix error.
+ */
+async function patchAsBroadcaster(broadcasterId, channelLogin, url, body) {
+    let headers = await helixHeaders(broadcasterId, channelLogin);
+    if (!headers) return false;
+    try {
+        await axios.patch(url, body, { headers, timeout: 10000 });
+        return true;
+    } catch (error) {
+        if (error.response?.status !== 401) throw error;
+        headers = await helixHeaders(broadcasterId, channelLogin, { forceRefresh: true });
+        if (!headers) throw error;
+        await axios.patch(url, body, { headers, timeout: 10000 });
+        return true;
+    }
 }
 
 /**
@@ -41,15 +62,13 @@ async function helixHeaders(broadcasterId, channelLogin) {
 export async function setRedemptionStatus({ broadcasterId, channelLogin, rewardId, redemptionId, status, reason }) {
     if (!broadcasterId || !rewardId || !redemptionId) return false;
     try {
-        const headers = await helixHeaders(broadcasterId, channelLogin);
-        if (!headers) {
+        const url = `${HELIX}/redemptions?broadcaster_id=${encodeURIComponent(broadcasterId)}`
+            + `&reward_id=${encodeURIComponent(rewardId)}&id=${encodeURIComponent(redemptionId)}`;
+        if (!await patchAsBroadcaster(broadcasterId, channelLogin, url, { status })) {
             logger.warn({ channelLogin, redemptionId, status, reason },
                 'Cannot settle redemption - broadcaster access token not available (may need to re-authenticate)');
             return false;
         }
-        const url = `${HELIX}/redemptions?broadcaster_id=${encodeURIComponent(broadcasterId)}`
-            + `&reward_id=${encodeURIComponent(rewardId)}&id=${encodeURIComponent(redemptionId)}`;
-        await axios.patch(url, { status }, { headers, timeout: 10000 });
         logger.info({ channelLogin, redemptionId, status, reason },
             status === 'CANCELED' ? 'Canceled Channel Points redemption and refunded points' : 'Fulfilled Channel Points redemption');
         return true;
@@ -81,10 +100,8 @@ export async function stopRewardSkippingQueue({ broadcasterId, channelLogin, rew
     if (!broadcasterId || !rewardId || switchedRewards.has(rewardId)) return false;
     switchedRewards.add(rewardId);
     try {
-        const headers = await helixHeaders(broadcasterId, channelLogin);
-        if (!headers) return false;
         const url = `${HELIX}?broadcaster_id=${encodeURIComponent(broadcasterId)}&id=${encodeURIComponent(rewardId)}`;
-        await axios.patch(url, { should_redemptions_skip_request_queue: false }, { headers, timeout: 10000 });
+        if (!await patchAsBroadcaster(broadcasterId, channelLogin, url, { should_redemptions_skip_request_queue: false })) return false;
         logger.info({ channelLogin, rewardId }, 'TTS reward no longer skips the request queue, so its redemptions can be refunded');
         return true;
     } catch (error) {

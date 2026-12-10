@@ -59,4 +59,31 @@ describe('redemptionStatus', () => {
         expect(url).toBe('https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id=111&id=rw');
         expect(body).toEqual({ should_redemptions_skip_request_queue: false });
     });
+
+    it('refreshes the token and tries one more time after a 401', async () => {
+        patch.mockRejectedValueOnce(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
+        getBroadcasterAccessToken.mockResolvedValueOnce('old-token').mockResolvedValueOnce('new-token');
+
+        await expect(setRedemptionStatus({ ...settle, status: 'CANCELED', reason: 'x' })).resolves.toBe(true);
+
+        expect(getBroadcasterAccessToken).toHaveBeenNthCalledWith(1, '111', 'chan', { forceRefresh: false });
+        expect(getBroadcasterAccessToken).toHaveBeenNthCalledWith(2, '111', 'chan', { forceRefresh: true });
+        expect(patch).toHaveBeenCalledTimes(2);
+        expect(patch.mock.calls[1][2].headers).toMatchObject({ 'Authorization': 'Bearer new-token' });
+    });
+
+    it('reports false after a 401 when the refresh gives no token, and does not loop', async () => {
+        patch.mockRejectedValue(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
+        getBroadcasterAccessToken.mockResolvedValueOnce('old-token').mockResolvedValueOnce(null);
+
+        await expect(setRedemptionStatus({ ...settle, status: 'CANCELED', reason: 'x' })).resolves.toBe(false);
+        expect(patch).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports false when the second try also gets a 401', async () => {
+        patch.mockRejectedValue(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
+
+        await expect(setRedemptionStatus({ ...settle, status: 'FULFILLED', reason: 'x' })).resolves.toBe(false);
+        expect(patch).toHaveBeenCalledTimes(2);
+    });
 });
